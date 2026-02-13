@@ -8,6 +8,7 @@ from plugwise_usb.exceptions import StickError
 
 from homeassistant.components import usb
 from homeassistant.config_entries import (
+    SOURCE_USER,
     ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
