@@ -1,6 +1,7 @@
 # Changelog
 
-## Ongoing
+## v0.60.0(a0)
+
 - Test new feature: pairing of Plus-device (untested!!)
 ## v0.60.0
 
