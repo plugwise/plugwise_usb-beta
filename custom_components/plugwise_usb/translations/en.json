@@ -221,6 +221,20 @@
             }
         }
     },
+    "options": {
+        "error": {
+            "invalid_mac": "MAC is invalid, please retry"
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "zigbee_mac": "16-bit MAC"
+                },
+                "description": "Please enter the ZigBee MAC address:",
+                "title": "Pair Plus-device"
+            }
+        }
+    },
     "exceptions": {
         "schedule_not_supported": {
             "message": "The device does not support internal schedule control or is still loading."
