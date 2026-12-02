@@ -190,6 +190,12 @@
       "enable_auto_join": {
         "name": "Zet Plugwise auto-toevoegen aan (tijdelijk)"
       },
+      "enable_internal_schedule": {
+        "name": "Intern schakelschema activeren"
+      },
+      "disable_internal_schedule": {
+        "name": "Intern schakelschema deactiveren"
+      },
       "energy_reset":{
         "name": "Energieverzameling resetten"
       },

@@ -59,6 +59,12 @@
             "enable_auto_join": {
                 "name": "Enable Auto-joining (temporarily)"
             },
+            "enable_internal_schedule": {
+                "name": "Enable internal schedule"
+            },
+            "disable_internal_schedule": {
+                "name": "Disable internal schedule"
+            },
             "energy_reset": {
                 "name": "Reset energy collection"
             },

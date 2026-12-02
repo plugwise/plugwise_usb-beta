@@ -1,0 +1,12 @@
+{
+  "entity": {
+    "button": {
+      "enable_internal_schedule": {
+        "default": "mdi:calendar-check"
+      },
+      "disable_internal_schedule": {
+        "default": "mdi:calendar-remove"
+      }
+    }
+  }
+}
