@@ -16,8 +16,21 @@ publishes it to the existing coordinator without a second USB query.
 
 English and Dutch labels are provided. Home Assistant falls back to English
 for other languages. See the [underlying library validation](https://github.com/blb4github/python-plugwise-usb/pull/1).
-The library API was physically tested on one Circle. The integration and the
-new library API on Circle+ still need physical validation.
+The integrated hardware retest on 2 December 2026 used Home Assistant OS
+(amd64), Core 2026.11.3, integration 0.59.4 at
+`fe5e6fbf2f94be5758a26a82fec0dbe135aff700` and library commit
+`07e3cf3d8c38a798e6d71eac3e5c8b5053aaa020`. Across a Circle and a Circle+,
+all 18 actions were confirmed on the first attempt, with 17 fresh relay
+readbacks captured. Both devices ended with a confirmed disable.
+The available restart log contained no schedule traffic and showed
+24 loaded nodes. The trace starts after Core startup had already begun.
+Subsequent regular traffic confirmed reachability of
+all 19 active devices. Loaded and reachable are distinct observations.
+
+No timeout occurred in the hardware retest. The library regression test
+covers the retry race seen before the per-node serialization fix. The
+wire log showed correct order without independent per-call timestamps
+for all HA actions. See the [complete physical validation and limits](https://github.com/blb4github/python-plugwise-usb/blob/feature/internal-schedule-control/docs/internal-schedule-control.md#physical-validation).
 
 ## Temporary dependency for development
 
@@ -25,10 +38,9 @@ The integration manifest retains its released PyPI dependency. When the
 installed library has no `SCHEDULE_CONTROL` capability, the schedule buttons
 are absent and the existing buttons continue to work.
 
-Use the reviewed library revision for development or automated testing. Commit
-`b83e0f54dae1089654ea4472c7083130368c64eb` adds documentation to the physically
-validated commit `ce74037ce1b4651435814826f3584968343c0c2c`. Both have identical
-library code.
+Use the physically validated library revision
+`07e3cf3d8c38a798e6d71eac3e5c8b5053aaa020` for development or automated
+testing. This revision includes the per-node serialization fix.
 
 In a disposable Python 3.14 environment, install the repository test
 requirements and use the exact library commit. The tests expect a Core-style
@@ -41,7 +53,7 @@ uv venv --python 3.14 --seed .venv
 . .venv/bin/activate
 uv pip install -r requirements_test.txt
 uv pip install --reinstall --no-deps \
-  'plugwise-usb @ git+https://github.com/blb4github/python-plugwise-usb.git@b83e0f54dae1089654ea4472c7083130368c64eb'
+  'plugwise-usb @ git+https://github.com/blb4github/python-plugwise-usb.git@07e3cf3d8c38a798e6d71eac3e5c8b5053aaa020'
 ha_components=$(python -c 'from pathlib import Path; import homeassistant; print(Path(homeassistant.__file__).parent / "components")')
 ln -s "$PWD/custom_components/plugwise_usb" "$ha_components/plugwise_usb"
 python -c 'import plugwise_usb, pytest; raise SystemExit(pytest.main(["--import-mode=importlib", "--no-cov", "tests"]))'
@@ -76,7 +88,7 @@ the upstream change once a published dependency is available. Home Assistant
    plugwise_stage=$(mktemp -d)
    plugwise_backup=$(mktemp -d "$plugwise_config/plugwise-usb-schedule-backup.XXXXXX")
    plugwise_active="$plugwise_config/custom_components/plugwise_usb"
-   plugwise_requirement='plugwise-usb @ https://github.com/blb4github/python-plugwise-usb/archive/b83e0f54dae1089654ea4472c7083130368c64eb.zip'
+   plugwise_requirement='plugwise-usb @ https://github.com/blb4github/python-plugwise-usb/archive/07e3cf3d8c38a798e6d71eac3e5c8b5053aaa020.zip'
 
    git clone --depth 1 --branch feature/internal-schedule-control \
      https://github.com/blb4github/plugwise_usb-beta.git "$plugwise_stage/repo" &&
@@ -177,3 +189,12 @@ ha core start
 Resume HACS updates after checking the original integration. HA can retain
 registry entries for the two test buttons. Leave the existing entity and
 device registry entries in place so automations retain their references.
+
+## Return to an official HACS release
+
+Once the upstream HA integration is released with the official PyPI
+dependency, restore the original HACS component and library as described
+above. Then use HACS to install the official integration release and
+restart Core. Keep the existing config entry and registries. Verify the
+official manifest dependency, existing entity IDs, and both configuration
+buttons on a supported device before removing the rollback backup.
