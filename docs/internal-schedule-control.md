@@ -1,22 +1,32 @@
 # Internal schedule control
 
-On a supported Circle or Circle+, open the Plugwise device page and look under
-**Configuration** for **Enable internal schedule** and **Disable internal
-schedule**. Each button acts on the schedule already stored in that device.
-Enabling can switch the relay immediately or at a later scheduled time. These
-buttons cannot program a schedule. The current schedule status is unavailable.
-The timestamp shown for a button is its last press time.
+An administrator can run **Plugwise USB Beta: Set internal schedule** under
+**Developer tools → Actions**. Select one or more Plugwise devices and set
+**Enable schedule** to on or off. Only selected devices are processed, one at
+a time. The action changes whether the schedule already stored on the device
+runs. Enabling can switch the relay immediately or at a later scheduled time.
 
-The library decides which devices support the actions. A confirmed disable is
-a successful result even though the library returns `False`. Home Assistant
-reports command failures through its normal button error handling. The
-existing relay switch displays the latest observed relay state. When the
-library obtains a fresh relay observation after a command, the integration
-publishes it to the existing coordinator without a second USB query.
+For example, to disable the existing schedule for two selected devices:
+
+```yaml
+action: plugwise_usb.set_internal_schedule
+data:
+  device_id:
+    - first_device_id
+    - second_device_id
+  enabled: false
+```
+
+The library checks device support and validates the node acknowledgement.
+A successful response, when requested, lists the confirmed device IDs. If any
+device fails, Home Assistant reports those devices and how many succeeded.
+A command acknowledgement confirms the operation. The current schedule
+status cannot be read. The integration publishes a fresh relay observation
+when the library obtains one, without sending a second USB query.
 
 English and Dutch labels are provided. Home Assistant falls back to English
-for other languages. See the [underlying library validation](https://github.com/blb4github/python-plugwise-usb/pull/1).
-The integrated hardware retest on 2 December 2026 used Home Assistant OS
+for other languages. See the [underlying library validation](https://github.com/plugwise/python-plugwise-usb/pull/517).
+The 2 December 2026 hardware retest used the earlier button implementation on Home Assistant OS
 (amd64), Core 2026.11.3, integration 0.59.4 at
 `fe5e6fbf2f94be5758a26a82fec0dbe135aff700` and library commit
 `07e3cf3d8c38a798e6d71eac3e5c8b5053aaa020`. Across a Circle and a Circle+,
@@ -96,19 +106,18 @@ python -c 'import plugwise_usb, pytest; raise SystemExit(pytest.main(["--import-
 ## Physical test
 
 1. Confirm normal setup, the existing relay and energy entities, and the same
-   device and entity IDs for existing entities. Verify that both new buttons
-   are enabled by default under **Configuration** for a supported Circle.
-   Check that a device without the capability has neither button.
+   device and entity IDs for existing entities. Find **Set internal schedule**
+   in **Developer tools → Actions** and verify its device selection.
 2. Select a non-critical Circle with a known stored schedule and a load such
-   as a test lamp. Record the initial relay reading. Press **Disable internal
-   schedule**, then **Enable internal schedule**. Compare HA's relay switch
-   with the test load after each action and through a known scheduled
-   transition, if possible. Finish with **Disable internal schedule**.
+   as a test lamp. Record the initial relay reading. Run the action with
+   **Enable schedule** off, then on. Compare HA's relay switch with the test
+   load after each call and through a known scheduled transition, if possible.
+   Finish with **Enable schedule** off.
 3. Review the HA log. During the test, debug logging for `plugwise_usb`
    can show request `0040` and ACK `00E4` or `00E5`. For an unavailable
-   non-critical node, verify the buttons show unavailable when HA detects
-   the loss. Any reported command failure should remain visible. Redact
-   local identifiers before sharing logs.
+   non-critical node, verify the action reports a failure. Repeat with
+   multiple selected devices and verify that reachable devices still receive
+   the command if one fails. Redact local identifiers before sharing logs.
 4. Restart HA and verify the devices and entities return. Observe the USB
    log for initiation and discovery and verify that no schedule request
    `0040` is sent during startup. This check covers HA behavior. To
@@ -160,9 +169,9 @@ cp -a "$plugwise_backup/original-manifest.json" "$plugwise_active/manifest.json"
 ha core start
 ```
 
-Resume HACS updates after checking the original integration. HA can retain
-registry entries for the two test buttons. Leave the existing entity and
-device registry entries in place so automations retain their references.
+Resume HACS updates after checking the original integration. Leave the
+existing entity and device registry entries in place so automations retain
+their references.
 
 ## Return to an official HACS release
 

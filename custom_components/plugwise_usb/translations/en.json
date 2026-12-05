@@ -59,12 +59,6 @@
             "enable_auto_join": {
                 "name": "Enable Auto-joining (temporarily)"
             },
-            "enable_internal_schedule": {
-                "name": "Enable internal schedule"
-            },
-            "disable_internal_schedule": {
-                "name": "Disable internal schedule"
-            },
             "energy_reset": {
                 "name": "Reset energy collection"
             },
@@ -227,7 +221,32 @@
             }
         }
     },
+    "exceptions": {
+        "schedule_not_supported": {
+            "message": "The device does not support internal schedule control or is still loading."
+        },
+        "schedule_device_unavailable": {
+            "message": "The device is unavailable."
+        },
+        "schedule_action_failed": {
+            "message": "Schedule command confirmed on {confirmed_count} device(s). Failed: {failures}"
+        }
+    },
     "services": {
+        "set_internal_schedule": {
+            "name": "Set internal schedule",
+            "description": "Enables or disables a schedule already stored on the selected Plugwise devices. Enabling can switch the relay immediately.",
+            "fields": {
+                "device_id": {
+                    "name": "Devices",
+                    "description": "The Plugwise devices whose stored schedule will be changed."
+                },
+                "enabled": {
+                    "name": "Enable schedule",
+                    "description": "Turn on to enable the stored schedule or turn off to disable it."
+                }
+            }
+        },
         "disable_production": {
             "description": "Enter the mac of the Node: (data = mac: 0123456789ABCDEF)",
             "fields": {
