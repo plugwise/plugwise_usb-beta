@@ -48,7 +48,14 @@ def async_setup_services(hass: HomeAssistant) -> None:
                 device, entry = service.async_get_device_and_config_entry(
                     hass, DOMAIN, device_id, include_child_devices=False
                 )
-                name = device.name_by_user or device.name or device_id
+                name = (
+                    device.name_by_user
+                    or device.name
+                    or next(
+                        (mac for domain, mac in device.identifiers if domain == DOMAIN),
+                        device_id,
+                    )
+                )
                 coordinator = _schedule_coordinator(
                     entry.runtime_data.get(NODES, {}), device.identifiers
                 )
@@ -101,17 +108,16 @@ def _schedule_coordinator(
     """Find the loaded Plugwise node for this device and validate its capability."""
     coordinator = next(
         (
-            nodes[mac]
+            coordinator
             for domain, mac in identifiers
-            if domain == DOMAIN and mac in nodes
+            if domain == DOMAIN
+            and (coordinator := nodes.get(mac)) is not None
+            and coordinator.node.is_loaded
+            and NodeFeature.SCHEDULE_CONTROL in coordinator.node.features
         ),
         None,
     )
-    if (
-        coordinator is None
-        or not coordinator.node.is_loaded
-        or NodeFeature.SCHEDULE_CONTROL not in coordinator.node.features
-    ):
+    if coordinator is None:
         raise ServiceValidationError(
             translation_domain=DOMAIN, translation_key="schedule_not_supported"
         )

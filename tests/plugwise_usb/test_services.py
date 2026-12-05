@@ -35,7 +35,7 @@ async def add_device(
     assert await async_setup(hass, {})
     mock_config_entry.add_to_hass(hass)
     mock_config_entry.mock_state(hass, ConfigEntryState.LOADED)
-    mock_config_entry.runtime_data = {STICK: Mock(), NODES: {}}
+    mock_config_entry.runtime_data = {STICK: Mock(disconnect=AsyncMock()), NODES: {}}
     registry = dr.async_get(hass)
 
     def add(mac: str) -> tuple[str, PlugwiseUSBDataUpdateCoordinator, Mock]:
@@ -129,6 +129,9 @@ async def test_schedule_batch_continues_after_failures(
     bad_node.set_schedule_enabled.side_effect = error
     unavailable.available = False
     unsupported.features = ()
+    registry = dr.async_get(hass)
+    registry.async_update_device(bad_id, name_by_user="My Circle")
+    registry.async_update_device(unsupported_id, name=None)
 
     with pytest.raises(HomeAssistantError) as exc:
         await hass.services.async_call(
@@ -144,9 +147,10 @@ async def test_schedule_batch_continues_after_failures(
     assert exc.value.translation_key == "schedule_action_failed"
     assert exc.value.translation_placeholders["confirmed_count"] == "1"
     failures = exc.value.translation_placeholders["failures"]
-    assert str(error) in failures
+    assert f"My Circle: {error}" in failures
     assert "Test node 2" in failures
-    assert "Test node 3" in failures
+    assert "3333333333333333:" in failures
+    assert unsupported_id not in failures
     unavailable.set_schedule_enabled.assert_not_called()
     unsupported.set_schedule_enabled.assert_not_called()
     good_node.set_schedule_enabled.assert_awaited_once_with(False)
@@ -213,7 +217,16 @@ async def test_schedule_action_metadata(
     assert await async_setup(hass, {})
     descriptions = await async_get_all_descriptions(hass)
     fields = descriptions[DOMAIN][SERVICE_SET_INTERNAL_SCHEDULE]["fields"]
-    assert fields[ATTR_DEVICE_ID]["selector"]["device"]["multiple"]
+    selector = fields[ATTR_DEVICE_ID]["selector"]["device"]
+    assert selector["multiple"]
+    assert {item["integration"] for item in selector["filter"]} == {DOMAIN}
+    assert {item["model"] for item in selector["filter"]} == {
+        "Circle",
+        "Circle +",
+        "Stealth",
+        "Stealth +",
+        "Stealth M+",
+    }
     assert fields["enabled"]["required"]
     assert "boolean" in fields["enabled"]["selector"]
     translations = await async_get_translations(hass, language, "services", {DOMAIN})

@@ -16,6 +16,15 @@ set_internal_schedule:
         device:
           filter:
             - integration: plugwise_usb
+              model: Circle
+            - integration: plugwise_usb
+              model: Circle +
+            - integration: plugwise_usb
+              model: Stealth
+            - integration: plugwise_usb
+              model: Stealth +
+            - integration: plugwise_usb
+              model: Stealth M+
           multiple: true
     enabled:
       required: true
