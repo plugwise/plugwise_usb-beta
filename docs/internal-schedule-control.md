@@ -32,43 +32,22 @@ covers the retry race seen before the per-node serialization fix. The
 wire log showed correct order without independent per-call timestamps
 for all HA actions. See the [complete physical validation and limits](https://github.com/blb4github/python-plugwise-usb/blob/feature/internal-schedule-control/docs/internal-schedule-control.md#physical-validation).
 
-## Temporary dependency for development
+## Test with the released dependency
 
-The integration manifest retains its released PyPI dependency. When the
-installed library has no `SCHEDULE_CONTROL` capability, the schedule buttons
-are absent and the existing buttons continue to work.
-
-Use the physically validated library revision
-`07e3cf3d8c38a798e6d71eac3e5c8b5053aaa020` for development or automated
-testing. This revision includes the per-node serialization fix.
-
-In a disposable Python 3.14 environment, install the repository test
-requirements and use the exact library commit. The tests expect a Core-style
-component path, matching `scripts/ci-core-testing.sh`. With the PyPI test
-harness, expose the checkout's component under that path in the disposable
-environment only.
+The [integration manifest](../custom_components/plugwise_usb/manifest.json)
+pins `plugwise-usb==0.48.0` from PyPI. Use this same release for local tests.
+The tests expect a Core-style component path, matching
+`scripts/ci-core-testing.sh`. With the PyPI test harness, expose the checkout's
+component under that path in the disposable environment only.
 
 ```sh
 uv venv --python 3.14 --seed .venv
 . .venv/bin/activate
-uv pip install -r requirements_test.txt
-uv pip install --reinstall --no-deps \
-  'plugwise-usb @ git+https://github.com/blb4github/python-plugwise-usb.git@07e3cf3d8c38a798e6d71eac3e5c8b5053aaa020'
+uv pip install -r requirements_test.txt 'plugwise-usb==0.48.0'
 ha_components=$(python -c 'from pathlib import Path; import homeassistant; print(Path(homeassistant.__file__).parent / "components")')
 ln -s "$PWD/custom_components/plugwise_usb" "$ha_components/plugwise_usb"
 python -c 'import plugwise_usb, pytest; raise SystemExit(pytest.main(["--import-mode=importlib", "--no-cov", "tests"]))'
 ```
-
-With a Core development checkout, use the standard Core test harness and
-install the same pinned revision after any test setup step that installs
-the released manifest dependency. Before submitting the upstream HA PR,
-replace `plugwise-usb==0.47.9` in
-[`manifest.json`](../custom_components/plugwise_usb/manifest.json) with an
-exact pin to the first published PyPI version containing the reviewed API.
-Run the integration tests and a clean HA install with that release. Remove
-the fork-specific development and temporary installation instructions from
-the upstream change once a published dependency is available. Home Assistant
-[documents direct requirements for development](https://contributors.home-assistant.io/core/integrations/manifest/#requirements).
 
 ## Install temporarily on a HACS-managed system
 
@@ -80,26 +59,19 @@ the upstream change once a published dependency is available. Home Assistant
    `custom_components/plugwise_usb`.
 2. From a terminal with `git` and `jq` and access to the HA configuration
    directory, stage and verify a local copy. The example uses `/config`.
-   The manifest override is confined to that copy. The ZIP URL pins the
-   source while avoiding a Git executable dependency inside Home Assistant.
+   The staged manifest installs the released PyPI dependency.
 
    ```sh
    plugwise_config=/config
    plugwise_stage=$(mktemp -d)
    plugwise_backup=$(mktemp -d "$plugwise_config/plugwise-usb-schedule-backup.XXXXXX")
    plugwise_active="$plugwise_config/custom_components/plugwise_usb"
-   plugwise_requirement='plugwise-usb @ https://github.com/blb4github/python-plugwise-usb/archive/07e3cf3d8c38a798e6d71eac3e5c8b5053aaa020.zip'
 
    git clone --depth 1 --branch feature/internal-schedule-control \
      https://github.com/blb4github/plugwise_usb-beta.git "$plugwise_stage/repo" &&
-   jq --arg requirement "$plugwise_requirement" \
-     '.requirements |= map(if startswith("plugwise-usb==") then $requirement else . end)' \
-     "$plugwise_stage/repo/custom_components/plugwise_usb/manifest.json" \
-     > "$plugwise_stage/manifest.json" &&
-   jq -e --arg requirement "$plugwise_requirement" \
-     '.requirements | index($requirement) != null' "$plugwise_stage/manifest.json" &&
+   jq -e '.requirements | index("plugwise-usb==0.48.0") != null' \
+     "$plugwise_stage/repo/custom_components/plugwise_usb/manifest.json" &&
    cp -a "$plugwise_stage/repo/custom_components/plugwise_usb" "$plugwise_backup/test" &&
-   cp "$plugwise_stage/manifest.json" "$plugwise_backup/test/manifest.json" &&
    printf 'Save this backup directory for rollback: %s\n' "$plugwise_backup"
    ```
 
@@ -119,8 +91,7 @@ the upstream change once a published dependency is available. Home Assistant
 
    On startup, HA installs the pinned dependency from the staged manifest.
    Check its log for dependency installation and integration start before
-   proceeding. If HA cannot fetch or build the pinned source, use the
-   rollback procedure below.
+   proceeding. If HA cannot install the release, use the rollback procedure below.
 
 ## Physical test
 
@@ -148,12 +119,15 @@ the upstream change once a published dependency is available. Home Assistant
 
 ## Roll back to HACS
 
-Restore the saved integration directory. The tested fork and the released
-wheel both identify themselves as `0.47.9`, so restoring a version pin
-alone can leave the fork installed. Use a one-start direct reference to the
-original PyPI wheel to restore the dependency, then restore the original
-manifest. For another original library version, use the wheel URL and
-SHA-256 published for that exact version on PyPI.
+Restore the saved integration directory with Core stopped, then start Core
+and verify the original entities. Home Assistant will use the dependency
+from the restored manifest.
+
+If the earlier Git-based test library identifying itself as `0.47.9` is
+still installed, a matching version pin can leave that build installed.
+Use a one-start direct reference to the original PyPI wheel in that case.
+For another original library version, use the wheel URL and SHA-256
+published for that exact version on PyPI.
 
 The commands below assume the original manifest pinned `plugwise-usb==0.47.9`.
 If using a new shell, first restore the `plugwise_config`, `plugwise_active`
