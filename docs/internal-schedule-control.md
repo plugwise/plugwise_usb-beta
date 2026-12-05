@@ -179,5 +179,7 @@ Once the upstream HA integration is released with the official PyPI
 dependency, restore the original HACS component and library as described
 above. Then use HACS to install the official integration release and
 restart Core. Keep the existing config entry and registries. Verify the
-official manifest dependency, existing entity IDs, and both configuration
-buttons on a supported device before removing the rollback backup.
+official manifest dependency and existing entity IDs. In **Developer tools →
+Actions**, verify that `plugwise_usb.set_internal_schedule` lets you select a
+supported device and set **Enable schedule** (`enabled`) on or off. Keep the
+rollback backup until these checks pass.
