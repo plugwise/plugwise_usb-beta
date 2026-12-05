@@ -52,18 +52,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
                 coordinator = _schedule_coordinator(
                     entry.runtime_data.get(NODES, {}), device.identifiers
                 )
-                node = coordinator.node
-                previous_observation = node.relay_state.timestamp
-                # The library validates the ACK. False is a confirmed disable.
-                await node.set_schedule_enabled(enabled)
-                relay = node.relay_state
-                if (
-                    relay.timestamp is not None
-                    and relay.timestamp != previous_observation
-                ):
-                    coordinator.async_set_updated_data(
-                        {**(coordinator.data or {}), NodeFeature.RELAY: relay}
-                    )
+                await _async_set_schedule(coordinator, enabled)
             except (ServiceValidationError, PlugwiseException) as exc:
                 failures.append(f"{name}: {exc}")
             else:
@@ -88,6 +77,21 @@ def async_setup_services(hass: HomeAssistant) -> None:
         schema=SET_INTERNAL_SCHEDULE_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
     )
+
+
+async def _async_set_schedule(
+    coordinator: PlugwiseUSBDataUpdateCoordinator, enabled: bool
+) -> None:
+    """Set one device schedule and publish any fresh relay observation."""
+    node = coordinator.node
+    previous_observation = node.relay_state.timestamp
+    # The library validates the ACK. False is a confirmed disable.
+    await node.set_schedule_enabled(enabled)
+    relay = node.relay_state
+    if relay.timestamp is not None and relay.timestamp != previous_observation:
+        coordinator.async_set_updated_data(
+            {**(coordinator.data or {}), NodeFeature.RELAY: relay}
+        )
 
 
 def _schedule_coordinator(
