@@ -11,8 +11,13 @@ from plugwise_usb.exceptions import NodeError, StickError
 from homeassistant.components.device_tracker import ATTR_MAC
 from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import (
+    config_validation as cv,
+    device_registry as dr,
+    entity_registry as er,
+)
 from homeassistant.helpers.storage import STORAGE_DIR
+from homeassistant.helpers.typing import ConfigType
 
 from .const import (
     CONF_USB_PATH,
@@ -25,9 +30,11 @@ from .const import (
     STICK,
 )
 from .coordinator import PlugwiseUSBConfigEntry, PlugwiseUSBDataUpdateCoordinator
+from .services import async_setup_services
 
 _LOGGER = logging.getLogger(__name__)
 UNSUBSCRIBE_DISCOVERY = "unsubscribe_discovery"
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 class NodeConfigEntry(TypedDict):
@@ -35,6 +42,12 @@ class NodeConfigEntry(TypedDict):
 
     mac: str
     coordinator: PlugwiseUSBDataUpdateCoordinator
+
+
+async def async_setup(hass: HomeAssistant, _config: ConfigType) -> bool:
+    """Set up Plugwise USB actions."""
+    async_setup_services(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, config_entry: PlugwiseUSBConfigEntry) -> None:

@@ -8,3 +8,16 @@ disable_production:
   fields:
     mac:
       example: "data: {mac: 0123456789ABCDEF}"
+set_internal_schedule:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: plugwise_usb
+          multiple: true
+    enabled:
+      required: true
+      selector:
+        boolean:

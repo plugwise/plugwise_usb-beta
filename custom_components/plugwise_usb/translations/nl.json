@@ -51,6 +51,20 @@
           "description": "Het volledige MAC address (16 karakters) van het plugwise apparaat"
         }
       }
+    },
+    "set_internal_schedule": {
+      "name": "Intern schakelschema instellen",
+      "description": "Activeert of deactiveert een opgeslagen schakelschema op de geselecteerde Plugwise-apparaten. Bij activeren kan het relais direct omschakelen.",
+      "fields": {
+        "device_id": {
+          "name": "Apparaten",
+          "description": "De Plugwise-apparaten waarvan het opgeslagen schakelschema wordt gewijzigd."
+        },
+        "enabled": {
+          "name": "Schakelschema activeren",
+          "description": "Zet aan om het opgeslagen schakelschema te activeren of uit om het te deactiveren."
+        }
+      }
     }
   },
   "entity": {
@@ -213,6 +227,17 @@
       "button_press_o_group_2": {
         "name": "Knop O groep 2 gedrukt"
       }
+    }
+  },
+  "exceptions": {
+    "schedule_not_supported": {
+      "message": "Het apparaat ondersteunt geen interne schemabediening of wordt nog geladen."
+    },
+    "schedule_device_unavailable": {
+      "message": "Het apparaat is niet beschikbaar."
+    },
+    "schedule_action_failed": {
+      "message": "Opdracht bevestigd voor {confirmed_count} van de geselecteerde apparaten. Mislukt: {failures}"
     }
   }
 }
