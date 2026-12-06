@@ -21,13 +21,13 @@ from .const import DOMAIN, NODES
 from .coordinator import PlugwiseUSBDataUpdateCoordinator
 
 SERVICE_SET_INTERNAL_SCHEDULE: Final = "set_internal_schedule"
-ATTR_ENABLED: Final = "enabled"
+ATTR_DISABLED: Final = "disabled"
 SET_INTERNAL_SCHEDULE_SCHEMA = probatio.Schema(
     {
         probatio.Required(ATTR_DEVICE_ID): probatio.All(
             cv.ensure_list, [cv.string], probatio.Length(min=1)
         ),
-        probatio.Required(ATTR_ENABLED): cv.boolean,
+        probatio.Required(ATTR_DISABLED): cv.boolean,
     }
 )
 
@@ -40,7 +40,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
         """Set the stored schedule on each explicitly selected device."""
         confirmed: list[str] = []
         failures: list[str] = []
-        enabled = call.data[ATTR_ENABLED]
+        disabled = call.data[ATTR_DISABLED]
 
         for device_id in dict.fromkeys(call.data[ATTR_DEVICE_ID]):
             name = device_id
@@ -59,7 +59,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
                 coordinator = _schedule_coordinator(
                     entry.runtime_data.get(NODES, {}), device.identifiers
                 )
-                await _async_set_schedule(coordinator, enabled)
+                await _async_set_schedule(coordinator, not disabled)
             except (ServiceValidationError, PlugwiseException) as exc:
                 failures.append(f"{name}: {exc}")
             else:

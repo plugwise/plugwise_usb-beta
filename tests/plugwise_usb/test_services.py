@@ -60,9 +60,11 @@ async def add_device(
     return add
 
 
-@pytest.mark.parametrize("enabled", [True, False])
+@pytest.mark.parametrize(
+    ("disabled", "expected_enabled"), [(True, False), (False, True)]
+)
 async def test_schedule_command(
-    hass: HomeAssistant, add_device: AddDevice, enabled: bool
+    hass: HomeAssistant, add_device: AddDevice, disabled: bool, expected_enabled: bool
 ) -> None:
     """Both values use the same action and only update a fresh relay observation."""
     device_id, coordinator, node = add_device("1111111111111111")
@@ -82,13 +84,13 @@ async def test_schedule_command(
     result = await hass.services.async_call(
         DOMAIN,
         SERVICE_SET_INTERNAL_SCHEDULE,
-        {ATTR_DEVICE_ID: device_id, "enabled": enabled},
+        {ATTR_DEVICE_ID: device_id, "disabled": disabled},
         blocking=True,
         return_response=True,
     )
 
     assert result == {"confirmed_device_ids": [device_id]}
-    node.set_schedule_enabled.assert_awaited_once_with(enabled)
+    node.set_schedule_enabled.assert_awaited_once_with(expected_enabled)
     node.get_state.assert_not_called()
     assert coordinator.data[NodeFeature.POWER] is other_value
     assert coordinator.data[NodeFeature.RELAY] is node.relay_state
@@ -104,7 +106,7 @@ async def test_schedule_batch_deduplicates_and_leaves_other_devices_alone(
     result = await hass.services.async_call(
         DOMAIN,
         SERVICE_SET_INTERNAL_SCHEDULE,
-        {ATTR_DEVICE_ID: [a_id, b_id, a_id], "enabled": False},
+        {ATTR_DEVICE_ID: [a_id, b_id, a_id], "disabled": True},
         blocking=True,
         return_response=True,
     )
@@ -139,7 +141,7 @@ async def test_schedule_batch_continues_after_failures(
             SERVICE_SET_INTERNAL_SCHEDULE,
             {
                 ATTR_DEVICE_ID: [bad_id, unavailable_id, unsupported_id, good_id],
-                "enabled": False,
+                "disabled": True,
             },
             blocking=True,
         )
@@ -157,7 +159,7 @@ async def test_schedule_batch_continues_after_failures(
 
 
 @pytest.mark.parametrize(
-    "data", [{}, {ATTR_DEVICE_ID: [], "enabled": False}, {ATTR_DEVICE_ID: "id"}]
+    "data", [{}, {ATTR_DEVICE_ID: [], "disabled": True}, {ATTR_DEVICE_ID: "id"}]
 )
 async def test_schedule_requires_targets_and_value(
     hass: HomeAssistant, data: dict
@@ -183,7 +185,7 @@ async def test_schedule_action_after_unload(
         await hass.services.async_call(
             DOMAIN,
             SERVICE_SET_INTERNAL_SCHEDULE,
-            {ATTR_DEVICE_ID: device_id, "enabled": False},
+            {ATTR_DEVICE_ID: device_id, "disabled": True},
             blocking=True,
         )
     assert exc.value.translation_placeholders["confirmed_count"] == "0"
@@ -199,7 +201,7 @@ async def test_schedule_action_requires_admin(
         await hass.services.async_call(
             DOMAIN,
             SERVICE_SET_INTERNAL_SCHEDULE,
-            {ATTR_DEVICE_ID: device_id, "enabled": False},
+            {ATTR_DEVICE_ID: device_id, "disabled": True},
             blocking=True,
             context=Context(user_id=hass_read_only_user.id),
         )
@@ -208,7 +210,7 @@ async def test_schedule_action_requires_admin(
 
 @pytest.mark.parametrize(
     ("language", "name"),
-    [("en", "Set internal schedule"), ("nl", "Intern schakelschema instellen")],
+    [("en", "Disable internal schedule"), ("nl", "Intern schakelschema uitschakelen")],
 )
 async def test_schedule_action_metadata(
     hass: HomeAssistant, language: str, name: str
@@ -227,8 +229,8 @@ async def test_schedule_action_metadata(
         "Stealth +",
         "Stealth M+",
     }
-    assert fields["enabled"]["required"]
-    assert "boolean" in fields["enabled"]["selector"]
+    assert fields["disabled"]["required"]
+    assert "boolean" in fields["disabled"]["selector"]
     translations = await async_get_translations(hass, language, "services", {DOMAIN})
     assert (
         translations[

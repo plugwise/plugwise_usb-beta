@@ -234,16 +234,16 @@
     },
     "services": {
         "set_internal_schedule": {
-            "name": "Set internal schedule",
-            "description": "Enables or disables a schedule already stored on the selected Plugwise devices. Enabling can switch the relay immediately.",
+            "name": "Disable internal schedule",
+            "description": "Disables a schedule configured with Plugwise Source and stored on the selected devices. You can also re-enable the schedule, which can switch the relay immediately.",
             "fields": {
                 "device_id": {
                     "name": "Devices",
                     "description": "The Plugwise devices whose stored schedule will be changed."
                 },
-                "enabled": {
-                    "name": "Enable schedule",
-                    "description": "Turn on to enable the stored schedule or turn off to disable it."
+                "disabled": {
+                    "name": "Disable schedule",
+                    "description": "Turn on to disable the stored schedule. Turn off to re-enable it."
                 }
             }
         },

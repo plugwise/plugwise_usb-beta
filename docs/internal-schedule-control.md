@@ -1,10 +1,12 @@
 # Internal schedule control
 
-An administrator can run **Plugwise USB Beta: Set internal schedule** under
-**Developer tools → Actions**. Select one or more Plugwise devices and set
-**Enable schedule** to on or off. Only selected devices are processed, one at
-a time. The action changes whether the schedule already stored on the device
-runs. Enabling can switch the relay immediately or at a later scheduled time.
+An administrator can run **Plugwise USB Beta: Disable internal schedule** under
+**Developer tools → Actions**. Select one or more Plugwise devices. Set
+**Disable schedule** to on to stop a stored Plugwise Source schedule, or set it
+to off to re-enable it. Choose the setting explicitly before running the action.
+The action processes selected devices one at a time
+and preserves their schedules. Re-enabling a schedule can switch the relay
+immediately or at a later scheduled time.
 
 For example, to disable the existing schedule for two selected devices:
 
@@ -14,8 +16,10 @@ data:
   device_id:
     - first_device_id
     - second_device_id
-  enabled: false
+  disabled: true
 ```
+
+In YAML, `disabled` is required. Set it to `false` to re-enable the schedule.
 
 The library checks device support and validates the node acknowledgement.
 A successful response, when requested, lists the confirmed device IDs. If any
@@ -106,13 +110,13 @@ python -c 'import plugwise_usb, pytest; raise SystemExit(pytest.main(["--import-
 ## Physical test
 
 1. Confirm normal setup, the existing relay and energy entities, and the same
-   device and entity IDs for existing entities. Find **Set internal schedule**
+   device and entity IDs for existing entities. Find **Disable internal schedule**
    in **Developer tools → Actions** and verify its device selection.
 2. Select a non-critical Circle with a known stored schedule and a load such
    as a test lamp. Record the initial relay reading. Run the action with
-   **Enable schedule** off, then on. Compare HA's relay switch with the test
+   **Disable schedule** on, then off. Compare HA's relay switch with the test
    load after each call and through a known scheduled transition, if possible.
-   Finish with **Enable schedule** off.
+   Finish with **Disable schedule** on.
 3. Review the HA log. During the test, debug logging for `plugwise_usb`
    can show request `0040` and ACK `00E4` or `00E5`. For an unavailable
    non-critical node, verify the action reports a failure. Repeat with
@@ -181,5 +185,5 @@ above. Then use HACS to install the official integration release and
 restart Core. Keep the existing config entry and registries. Verify the
 official manifest dependency and existing entity IDs. In **Developer tools →
 Actions**, verify that `plugwise_usb.set_internal_schedule` lets you select a
-supported device and set **Enable schedule** (`enabled`) on or off. Keep the
+supported device and set **Disable schedule** (`disabled`) on or off. Keep the
 rollback backup until these checks pass.
