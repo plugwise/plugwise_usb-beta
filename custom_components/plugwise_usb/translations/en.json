@@ -221,7 +221,32 @@
             }
         }
     },
+    "exceptions": {
+        "schedule_not_supported": {
+            "message": "The device does not support internal schedule control or is still loading."
+        },
+        "schedule_device_unavailable": {
+            "message": "The device is unavailable."
+        },
+        "schedule_action_failed": {
+            "message": "Schedule command confirmed on {confirmed_count} device(s). Failed: {failures}"
+        }
+    },
     "services": {
+        "set_internal_schedule": {
+            "name": "Disable internal schedule",
+            "description": "Disables a schedule configured with Plugwise Source and stored on the selected devices. You can also re-enable the schedule, which can switch the relay immediately.",
+            "fields": {
+                "device_id": {
+                    "name": "Devices",
+                    "description": "The Plugwise devices whose stored schedule will be changed."
+                },
+                "disabled": {
+                    "name": "Disable schedule",
+                    "description": "Turn on to disable the stored schedule. Turn off to re-enable it."
+                }
+            }
+        },
         "disable_production": {
             "description": "Enter the mac of the Node: (data = mac: 0123456789ABCDEF)",
             "fields": {
