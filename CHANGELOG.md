@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.60.0
+
+- Link to plugwise_usb [v0.48.0](https://github.com/plugwise/python-plugwise-usb/releases/tag/v0.48.0)
+- Add a HA action for disabling Plugwise USB internal schedules⁠, via PR [475](https://github.com/plugwise/plugwise_usb-beta/pull/475), a contribution by @blb4github
+
 ## v0.59.4
 
 - Link to plugwise_usb [v0.47.9](https://github.com/plugwise/python-plugwise-usb/releases/tag/v0.47.9)

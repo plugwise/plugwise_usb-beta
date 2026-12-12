@@ -4,13 +4,13 @@ from typing import Any, override
 
 from plugwise_usb import Stick
 from plugwise_usb.exceptions import StickError
-import probatio
 
 from homeassistant.components import usb
 from homeassistant.config_entries import SOURCE_USER, ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_BASE
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
+import probatio
 
 from .const import CONF_MANUAL_PATH, CONF_USB_PATH, DOMAIN, MANUAL_PATH
 
