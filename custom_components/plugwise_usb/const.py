@@ -3,11 +3,10 @@
 import logging
 from typing import Final
 
-import probatio
-
 from homeassistant.components.device_tracker import ATTR_MAC
 from homeassistant.const import Platform
 from homeassistant.helpers import config_validation as cv
+import probatio
 
 DOMAIN: Final[str] = "plugwise_usb"
 
