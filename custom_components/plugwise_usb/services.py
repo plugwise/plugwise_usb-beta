@@ -63,7 +63,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             except (ServiceValidationError, PlugwiseException) as exc:
                 failures.append(f"{name}: {exc}")
             else:
-                confirmed.append(device_id)
+                confirmed.append(name)
 
         if failures:
             raise HomeAssistantError(
