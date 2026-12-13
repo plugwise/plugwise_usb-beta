@@ -1,12 +1,7 @@
 # Internal schedule control
 
-An administrator can run **Plugwise USB Beta: Disable internal schedule** under
-**Developer tools → Actions**. Select one or more Plugwise devices. Set
-**Disable schedule** to on to stop a stored Plugwise Source schedule, or set it
-to off to re-enable it. Choose the setting explicitly before running the action.
-The action processes selected devices one at a time
-and preserves their schedules. Re-enabling a schedule can switch the relay
-immediately or at a later scheduled time.
+An administrator can run **Plugwise USB Beta: Disable internal schedule** under **Developer tools → Actions**. Select one or more Plugwise devices. Set **Disable schedule** to on to stop a stored Plugwise Source schedule, or set it to off to re-enable it. Choose the setting explicitly before running the action.
+The action processes selected devices one at a time and preserves their schedules. Re-enabling a schedule can switch the relay immediately or at a later scheduled time.
 
 For example, to disable the existing schedule for two selected devices:
 
@@ -22,37 +17,21 @@ data:
 In YAML, `disabled` is required. Set it to `false` to re-enable the schedule.
 
 The library checks device support and validates the node acknowledgement.
-A successful response, when requested, lists the confirmed device IDs. If any
-device fails, Home Assistant reports those devices and how many succeeded.
-A command acknowledgement confirms the operation. The current schedule
-status cannot be read. The integration publishes a fresh relay observation
-when the library obtains one, without sending a second USB query.
+A successful response, when requested, lists the confirmed device names (or ZigBee Mac when no mname is available). If any device fails, Home Assistant reports those devices and how many succeeded.
+A command acknowledgement confirms the operation. The current schedule status cannot be read. The integration publishes a fresh relay observation when the library obtains one, without sending a second USB query.
 
-English and Dutch labels are provided. Home Assistant falls back to English
-for other languages. See the [underlying library validation](https://github.com/plugwise/python-plugwise-usb/pull/517).
-The 2 December 2026 hardware retest used the earlier button implementation on Home Assistant OS
-(amd64), Core 2026.11.3, integration 0.59.4 at
-`fe5e6fbf2f94be5758a26a82fec0dbe135aff700` and library commit
-`07e3cf3d8c38a798e6d71eac3e5c8b5053aaa020`. Across a Circle and a Circle+,
-all 18 actions were confirmed on the first attempt, with 17 fresh relay
-readbacks captured. Both devices ended with a confirmed disable.
-The available restart log contained no schedule traffic and showed
-24 loaded nodes. The trace starts after Core startup had already begun.
-Subsequent regular traffic confirmed reachability of
-all 19 active devices. Loaded and reachable are distinct observations.
+English and Dutch labels are provided. Home Assistant falls back to English for other languages. See the [underlying library validation](https://github.com/plugwise/python-plugwise-usb/pull/517).
+The 2 December 2026 hardware retest used the earlier button implementation on Home Assistant OS (amd64), Core 2026.11.3, integration 0.59.4 at `fe5e6fbf2f94be5758a26a82fec0dbe135aff700` and library commit `07e3cf3d8c38a798e6d71eac3e5c8b5053aaa020`. Across a Circle and a Circle+, all 18 actions were confirmed on the first attempt, with 17 fresh relay readbacks captured. Both devices ended with a confirmed disable.
+The available restart log contained no schedule traffic and showed 24 loaded nodes. The trace starts after Core startup had already begun.
+Subsequent regular traffic confirmed reachability of all 19 active devices. Loaded and reachable are distinct observations.
 
-No timeout occurred in the hardware retest. The library regression test
-covers the retry race seen before the per-node serialization fix. The
-wire log showed correct order without independent per-call timestamps
-for all HA actions. See the [complete physical validation and limits](https://github.com/blb4github/python-plugwise-usb/blob/feature/internal-schedule-control/docs/internal-schedule-control.md#physical-validation).
+No timeout occurred in the hardware retest. The library regression test covers the retry race seen before the per-node serialization fix.
+The wire log showed correct order without independent per-call timestamps for all HA actions. See the [complete physical validation and limits](https://github.com/blb4github/python-plugwise-usb/blob/feature/internal-schedule-control/docs/internal-schedule-control.md#physical-validation).
 
 ## Test with the released dependency
 
-The [integration manifest](../custom_components/plugwise_usb/manifest.json)
-pins `plugwise-usb==0.48.0` from PyPI. Use this same release for local tests.
-The tests expect a Core-style component path, matching
-`scripts/ci-core-testing.sh`. With the PyPI test harness, expose the checkout's
-component under that path in the disposable environment only.
+The [integration manifest](../custom_components/plugwise_usb/manifest.json) pins `plugwise-usb==0.48.0` from PyPI. Use this same release for local tests.
+The tests expect a Core-style component path, matching `scripts/ci-core-testing.sh`. With the PyPI test harness, expose the checkout's component under that path in the disposable environment only.
 
 ```sh
 uv venv --python 3.14 --seed .venv
@@ -179,11 +158,7 @@ their references.
 
 ## Return to an official HACS release
 
-Once the upstream HA integration is released with the official PyPI
-dependency, restore the original HACS component and library as described
-above. Then use HACS to install the official integration release and
-restart Core. Keep the existing config entry and registries. Verify the
-official manifest dependency and existing entity IDs. In **Developer tools →
-Actions**, verify that `plugwise_usb.set_internal_schedule` lets you select a
-supported device and set **Disable schedule** (`disabled`) on or off. Keep the
-rollback backup until these checks pass.
+Once the upstream HA integration is released with the official PyPI dependency, restore the original HACS component and library as described above.
+Then use HACS to install the official integration release and restart Core. Keep the existing config entry and registries. Verify the official manifest dependency and existing entity IDs.
+In **Developer tools → Actions**, verify that `plugwise_usb.set_internal_schedule` lets you select a supported device and set **Disable schedule** (`disabled`) on or off.
+Keep the rollback backup until these checks pass.
