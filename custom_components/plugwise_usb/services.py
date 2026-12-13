@@ -74,7 +74,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
                     "confirmed_count": str(len(confirmed)),
                 },
             )
-        return {"confirmed_device_ids": confirmed} if call.return_response else None
+        return {"confirmed_devices": confirmed} if call.return_response else None
 
     service.async_register_admin_service(
         hass,
