@@ -55,7 +55,7 @@ async def add_device(
             identifiers={(DOMAIN, mac)},
             name=node.node_info.name,
         )
-        return device.id, coordinator, node
+        return device.id, device.name, coordinator, node
 
     return add
 
@@ -67,7 +67,7 @@ async def test_schedule_command(
     hass: HomeAssistant, add_device: AddDevice, disabled: bool, expected_enabled: bool
 ) -> None:
     """Both values use the same action and only update a fresh relay observation."""
-    device_id, coordinator, node = add_device("1111111111111111")
+    device_id, device_name, coordinator, node = add_device("1111111111111111")
     other_value = object()
     coordinator.async_set_updated_data(
         {NodeFeature.POWER: other_value, NodeFeature.RELAY: node.relay_state}
@@ -89,7 +89,7 @@ async def test_schedule_command(
         return_response=True,
     )
 
-    assert result == {"confirmed_device_ids": [device_id]}
+    assert result == {"confirmed_devices": [device_name]}
     node.set_schedule_enabled.assert_awaited_once_with(expected_enabled)
     node.get_state.assert_not_called()
     assert coordinator.data[NodeFeature.POWER] is other_value
@@ -100,9 +100,9 @@ async def test_schedule_batch_deduplicates_and_leaves_other_devices_alone(
     hass: HomeAssistant, add_device: AddDevice
 ) -> None:
     """Use one call for selected devices only, without polling unchanged relays."""
-    a_id, a_coordinator, a_node = add_device("1111111111111111")
-    b_id, _, b_node = add_device("2222222222222222")
-    _, _, other_node = add_device("3333333333333333")
+    a_id, a_name, a_coordinator, a_node = add_device("1111111111111111")
+    b_id, b_name, _, b_node = add_device("2222222222222222")
+    _, _, _, other_node = add_device("3333333333333333")
     result = await hass.services.async_call(
         DOMAIN,
         SERVICE_SET_INTERNAL_SCHEDULE,
@@ -110,7 +110,7 @@ async def test_schedule_batch_deduplicates_and_leaves_other_devices_alone(
         blocking=True,
         return_response=True,
     )
-    assert result == {"confirmed_device_ids": [a_id, b_id]}
+    assert result == {"confirmed_devices": [a_name, b_name]}
     a_node.set_schedule_enabled.assert_awaited_once_with(False)
     b_node.set_schedule_enabled.assert_awaited_once_with(False)
     other_node.set_schedule_enabled.assert_not_called()
@@ -124,10 +124,10 @@ async def test_schedule_batch_continues_after_failures(
     hass: HomeAssistant, add_device: AddDevice, error: Exception
 ) -> None:
     """Report partial failure and continue with reachable supported devices."""
-    bad_id, _, bad_node = add_device("1111111111111111")
-    unavailable_id, _, unavailable = add_device("2222222222222222")
-    unsupported_id, _, unsupported = add_device("3333333333333333")
-    good_id, _, good_node = add_device("4444444444444444")
+    bad_id, _, _, bad_node = add_device("1111111111111111")
+    unavailable_id, _, _, unavailable = add_device("2222222222222222")
+    unsupported_id, _, _, unsupported = add_device("3333333333333333")
+    good_id, _, _, good_node = add_device("4444444444444444")
     bad_node.set_schedule_enabled.side_effect = error
     unavailable.available = False
     unsupported.features = ()
@@ -178,7 +178,7 @@ async def test_schedule_action_after_unload(
     add_device: AddDevice,
 ) -> None:
     """Keep the action registered and reject stale device targets after unload."""
-    device_id, _, node = add_device("1111111111111111")
+    device_id, _, _, node = add_device("1111111111111111")
     mock_config_entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
     with pytest.raises(HomeAssistantError) as exc:
@@ -196,7 +196,7 @@ async def test_schedule_action_requires_admin(
     hass: HomeAssistant, hass_read_only_user, add_device: AddDevice
 ) -> None:
     """Protect device configuration from non-admin callers."""
-    device_id, _, node = add_device("1111111111111111")
+    device_id, _, _, node = add_device("1111111111111111")
     with pytest.raises(Unauthorized):
         await hass.services.async_call(
             DOMAIN,
