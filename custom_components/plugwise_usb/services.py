@@ -25,7 +25,7 @@ ATTR_DISABLED: Final = "disabled"
 SET_INTERNAL_SCHEDULE_SCHEMA = probatio.Schema(
     {
         probatio.Required(ATTR_DEVICE_ID): probatio.All(
-            cv.ensure_list, [cv.string], probatio.Length(min=1)
+            probatio.EnsureList(), [cv.string], probatio.Length(min=1)
         ),
         probatio.Required(ATTR_DISABLED): cv.boolean,
     }
