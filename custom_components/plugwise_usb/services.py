@@ -25,7 +25,7 @@ ATTR_DISABLED: Final = "disabled"
 SET_INTERNAL_SCHEDULE_SCHEMA = probatio.Schema(
     {
         probatio.Required(ATTR_DEVICE_ID): probatio.All(
-            cv.ensure_list, [cv.string], probatio.Length(min=1)
+            probatio.EnsureList(), [cv.string], probatio.Length(min=1)
         ),
         probatio.Required(ATTR_DISABLED): cv.boolean,
     }
@@ -63,7 +63,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             except (ServiceValidationError, PlugwiseException) as exc:
                 failures.append(f"{name}: {exc}")
             else:
-                confirmed.append(device_id)
+                confirmed.append(name)
 
         if failures:
             raise HomeAssistantError(
@@ -74,7 +74,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
                     "confirmed_count": str(len(confirmed)),
                 },
             )
-        return {"confirmed_device_ids": confirmed} if call.return_response else None
+        return {"confirmed_devices": confirmed} if call.return_response else None
 
     service.async_register_admin_service(
         hass,

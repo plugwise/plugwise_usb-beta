@@ -28,5 +28,6 @@ set_internal_schedule:
           multiple: true
     disabled:
       required: true
+      default: true
       selector:
         boolean:
