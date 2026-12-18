@@ -1,6 +1,5 @@
 """Support for Plugwise devices connected to a Plugwise USB-stick."""
 
-import asyncio
 import logging
 from typing import Any, TypedDict
 
@@ -161,12 +160,6 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: PlugwiseUSBConfig
         api_stick.discover_nodes(load=True),
         "discover_nodes",
     )
-
-    while True:
-        await asyncio.sleep(1)
-        if api_stick.network_discovered:
-            break
-
 
 async def async_unload_entry(
     hass: HomeAssistant, config_entry: PlugwiseUSBConfigEntry
