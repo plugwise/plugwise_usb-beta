@@ -118,6 +118,8 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: PlugwiseUSBConfig
         await api_stick.disconnect()
         raise ConfigEntryNotReady("No connected Plus-device found, pair with one first e.g. via Source") from exc
 
+    _LOGGER.info("Discovery of the Plugwise network coordinator has finished")
+
     # Load platforms to allow them to register for node events
     await hass.config_entries.async_forward_entry_setups(
         config_entry, PLUGWISE_USB_PLATFORMS
@@ -164,9 +166,12 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: PlugwiseUSBConfig
 
     while True:
         await asyncio.sleep(1)
+        _LOGGER.debug("Discovering network...")
         if api_stick.network_discovered:
             break
 
+    _LOGGER.debug("INIT done.")
+    return True
 
 async def async_unload_entry(
     hass: HomeAssistant, config_entry: PlugwiseUSBConfigEntry

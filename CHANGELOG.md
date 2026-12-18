@@ -1,5 +1,9 @@
 # Changelog
 
+## Ongoing
+
+- Test new feature: pairing of Plus-device (untested!!)
+
 ## v0.60.0
 
 - Link to plugwise_usb [v0.48.0](https://github.com/plugwise/python-plugwise-usb/releases/tag/v0.48.0)
