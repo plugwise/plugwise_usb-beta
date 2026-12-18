@@ -1,5 +1,9 @@
 # Changelog
 
+## Ongoing
+
+- Shorten integration startup-time via PR [485](https://github.com/plugwise/plugwise_usb-beta/pull/485)
+
 ## v0.60.0
 
 - Link to plugwise_usb [v0.48.0](https://github.com/plugwise/python-plugwise-usb/releases/tag/v0.48.0)
