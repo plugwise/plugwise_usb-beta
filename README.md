@@ -113,9 +113,11 @@ Disclaimer: Not yet (fully)
 
 While we try to make sure that everything works as intended, we can't really test out changes happening to hardware devices. Our testing is done through testing against files from community members (see [python-plugwise-usb tests](https://github.com/plugwise/python-plugwise-usb/tree/main/tests)) and if you have a setup you are willing to share we highly welcome that. Just send us the files or submit a PR. Including your test code into the `tests/test_Smile.py` code is highly recommended.
 
-To run local checks and tests, use `pre-commit run --all-files` or execute `scripts/local-testing.sh`.
+To run local checks, use `pre-commit run --all-files`.
 
-To ensure your commits pass CI, run `scripts/ci-core-testing.sh`, which will clone the Home Assistant Core dev-branch for testing. For full visibility of test logs, prefix the command with DEBUG:
+In VS Code, use **Dev Containers: Reopen in Container** to prepare the development environment.
+
+To test against Home Assistant Core and ensure your commits pass CI, run `scripts/ci-core-testing.sh`, which will clone the Home Assistant Core dev branch. For full visibility of test logs, prefix the command with DEBUG:
 
 ```bash
 DEBUG=1 scripts/ci-core-testing.sh
