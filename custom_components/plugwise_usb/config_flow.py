@@ -2,8 +2,6 @@
 
 from typing import Any, Final, override
 
-import probatio
-
 from plugwise_usb import Stick
 from plugwise_usb.exceptions import NodeError, StickError
 
@@ -19,8 +17,9 @@ from homeassistant.const import CONF_BASE
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.exceptions import HomeAssistantError
+import probatio
 
-from .const import CONF_MANUAL_PATH, CONF_USB_PATH, DOMAIN, MANUAL_PATH
+from .const import CONF_MANUAL_PATH, CONF_USB_PATH, DOMAIN, MANUAL_PATH, STICK
 from .coordinator import PlugwiseUSBDataUpdateCoordinator
 from .util import validate_mac
 
@@ -194,7 +193,7 @@ class PlugwiseUSBOptionsFlowHandler(OptionsFlow):
 
     def __init__(self, config_entry: ConfigEntry) -> None:
         """Initialize options flow."""
-        self.coordinator = self.config_entry.runtime_data
+        self.api_stick = config_entry.runtime_data[STICK]
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -205,7 +204,7 @@ class PlugwiseUSBOptionsFlowHandler(OptionsFlow):
             mac = user_input["zigbee_mac"]
             if validate_mac(mac):
                 try:
-                    self.coordinator.api_stick.plus_pair_request(mac)
+                    await self.api_stick.plus_pair_request(mac)
                 except NodeError as exc:
                     raise HomeAssistantError(f"Pairing of Plus-device {mac} failed") from exc
                 return self.async_create_entry(title="", data=user_input)

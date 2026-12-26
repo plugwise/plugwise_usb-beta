@@ -5,16 +5,20 @@ from importlib.util import find_spec
 from typing import Final
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from plugwise_usb.exceptions import StickError
+from plugwise_usb.exceptions import NodeError, StickError
 import pytest
 
-from homeassistant.components.plugwise_usb.config_flow import CONF_MANUAL_PATH
-from homeassistant.components.plugwise_usb.const import CONF_USB_PATH, DOMAIN
+from homeassistant.components.plugwise_usb.config_flow import (
+    CONF_MANUAL_PATH,
+    CONF_ZIGBEE_MAC,
+)
+from homeassistant.components.plugwise_usb.const import CONF_USB_PATH, DOMAIN, STICK
 from homeassistant.components.usb import USBDevice
-from homeassistant.config_entries import SOURCE_USER, ConfigFlowResult
+from homeassistant.config_entries import SOURCE_USER, ConfigEntryState, ConfigFlowResult
 from homeassistant.const import CONF_SOURCE
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
+from homeassistant.exceptions import HomeAssistantError
 
 if find_spec("pytest_homeassistant") is None:
     from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -25,6 +29,7 @@ type MockFixture = Generator[MagicMock | AsyncMock]
 
 TEST_MAC: Final[str] = "01:23:45:67:AB"
 TEST_MAC2: Final[str] = "02:23:45:67:AB"
+TEST_PLUS_MAC: Final[str] = "0123456789ABCDEF"
 TEST_USB_PATH: Final[str] = "/dev/ttyUSB1"
 TEST_USB2_PATH: Final[str] = "/dev/ttyUSB2"
 
@@ -287,3 +292,73 @@ async def test_reconfigure_flow_errors(
     assert result.get("type") is FlowResultType.FORM
     assert result.get("errors") == {"base": reason}
     assert result.get("step_id") == "reconfigure"
+
+
+async def test_plus_pair_options_success(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_usb_stick: MagicMock,
+) -> None:
+    """Test pairing a Plus-device through the options flow."""
+    mock_config_entry.add_to_hass(hass)
+    mock_config_entry.runtime_data = {STICK: mock_usb_stick}
+    mock_config_entry.mock_state(hass, ConfigEntryState.LOADED)
+
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "init"
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input={CONF_ZIGBEE_MAC: TEST_PLUS_MAC},
+    )
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == {CONF_ZIGBEE_MAC: TEST_PLUS_MAC}
+    mock_usb_stick.plus_pair_request.assert_called_once_with(TEST_PLUS_MAC)
+
+
+async def test_plus_pair_options_invalid_mac(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_usb_stick: MagicMock,
+) -> None:
+    """Test pairing rejects an invalid Plus-device MAC address."""
+    mock_config_entry.add_to_hass(hass)
+    mock_config_entry.runtime_data = {STICK: mock_usb_stick}
+    mock_config_entry.mock_state(hass, ConfigEntryState.LOADED)
+
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input={CONF_ZIGBEE_MAC: "invalid"},
+    )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "init"
+    assert result["errors"] == {"base": "invalid_mac"}
+    mock_usb_stick.plus_pair_request.assert_not_called()
+
+
+async def test_plus_pair_options_node_error(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_usb_stick: MagicMock,
+) -> None:
+    """Test pairing translates NodeError to a Home Assistant error."""
+    mock_config_entry.add_to_hass(hass)
+    mock_config_entry.runtime_data = {STICK: mock_usb_stick}
+    mock_config_entry.mock_state(hass, ConfigEntryState.LOADED)
+    mock_usb_stick.plus_pair_request.side_effect = NodeError("Pairing failed")
+
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+
+    with pytest.raises(
+        HomeAssistantError,
+        match=f"Pairing of Plus-device {TEST_PLUS_MAC} failed",
+    ):
+        await hass.config_entries.options.async_configure(
+            result["flow_id"],
+            user_input={CONF_ZIGBEE_MAC: TEST_PLUS_MAC},
+        )
