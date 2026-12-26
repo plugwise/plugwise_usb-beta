@@ -1,9 +1,11 @@
 """Config flow for Plugwise USB integration."""
 
-from typing import Any, override
+from typing import Any, Final, override
+
+import probatio
 
 from plugwise_usb import Stick
-from plugwise_usb.exceptions import StickError
+from plugwise_usb.exceptions import NodeError, StickError
 
 from homeassistant.components import usb
 from homeassistant.config_entries import (
@@ -26,7 +28,7 @@ type PlugwiseUSBConfigEntry = ConfigEntry[PlugwiseUSBDataUpdateCoordinator]
 
 CONF_ZIGBEE_MAC: Final[str] = "zigbee_mac"
 
-STICK_RECONF_SCHEMA = vol.Schema(
+STICK_RECONF_SCHEMA = probatio.Schema(
     {
         probatio.Required(CONF_USB_PATH): str,
     }
@@ -212,7 +214,9 @@ class PlugwiseUSBOptionsFlowHandler(OptionsFlow):
 
         return self.async_show_form(
             step_id="init",
-            data_schema=vol.Schema({vol.Required(CONF_ZIGBEE_MAC): str}),
+            data_schema=probatio.Schema(
+                {probatio.Required(CONF_ZIGBEE_MAC): str}
+            ),
             errors=errors,
         )
 
