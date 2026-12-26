@@ -1,5 +1,9 @@
 # Changelog
 
+## Ongoing
+
+- Test new feature: pairing of Plus-device (untested!!)
+
 ## v0.60.1
 
 - Shorten integration startup-time via PR [485](https://github.com/plugwise/plugwise_usb-beta/pull/485)

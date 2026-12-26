@@ -21,7 +21,8 @@
       }
     },
     "abort": {
-      "not_the_same_stick": "De geconfigureerde Stick matcht niet met de Stick van de ingegeven poort"
+      "not_the_same_stick": "De geconfigureerde Stick matcht niet met de Stick van de ingegeven poort",
+      "reconfigure_successful": "Reconfiguratie geslaagd"
     },
     "error": {
       "already_configured": "Dit apparaat is al geconfigureerd",
@@ -29,6 +30,20 @@
       "network_down": "Plugwise Zigbee netwerk is onbereikbaar",
       "network_timeout": "Network communicatie timeout",
       "stick_init": "Initaliseren van USB-stick mislukt"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Pair Plus-apparaat",
+        "description": "Voer het ZigBee MAC adres in:",
+        "data": {
+          "zigbee_mac": "16-bit MAC"
+        }
+      }
+    },
+    "error": {
+      "invalid_mac": "Ongeldig MAC adres, voer een geldig adres in"
     }
   },
   "services": {
@@ -216,16 +231,44 @@
     },
     "event": {
       "button_press_i_group_1": {
-        "name": "Knop I groep 1 gedrukt"
+        "name": "Knop I groep 1 gedrukt",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "single_press": "Ingedrukt"
+            }
+          }
+        }
       },
       "button_press_o_group_1": {
-        "name": "Knop O groep 1 gedrukt"
+        "name": "Knop O groep 1 gedrukt",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "single_press": "Ingedrukt"
+            }
+          }
+        }
       },
       "button_press_i_group_2": {
-        "name": "Knop I groep 2 gedrukt"
+        "name": "Knop I groep 2 gedrukt",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "single_press": "Ingedrukt"
+            }
+          }
+        }
       },
       "button_press_o_group_2": {
-        "name": "Knop O groep 2 gedrukt"
+        "name": "Knop O groep 2 gedrukt",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "single_press": "Ingedrukt"
+            }
+          }
+        }
       }
     }
   },
