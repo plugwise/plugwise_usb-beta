@@ -103,26 +103,34 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: PlugwiseUSBConfig
         config_entry.runtime_data[NODES][mac] = coordinator
         await node.load()
 
-    config_entry.runtime_data[UNSUBSCRIBE_DISCOVERY] = (
-        api_stick.subscribe_to_node_events(
-            async_node_discovered,
-            (NodeEvent.DISCOVERED,),
+    if api_stick.network_discovered:
+        config_entry.runtime_data[UNSUBSCRIBE_DISCOVERY] = (
+            api_stick.subscribe_to_node_events(
+                async_node_discovered,
+                (NodeEvent.DISCOVERED,),
+            )
         )
-    )
 
-    _LOGGER.info("Start to discover the Plugwise network coordinator (Circle+)")
-    try:
-        await api_stick.discover_coordinator(load=False)
-    except StickError as exc:
-        await api_stick.disconnect()
-        raise ConfigEntryNotReady("No connected Plus-device found, pair with one first e.g. via Source") from exc
+        _LOGGER.info("Start to discover the Plugwise network coordinator (Circle+)")
+        try:
+            await api_stick.discover_coordinator(load=False)
+        except StickError as exc:
+            await api_stick.disconnect()
+            raise ConfigEntryNotReady("No connected Plus-device found, pair with one first!") from exc
 
-    _LOGGER.info("Discovery of the Plugwise network coordinator has finished")
+        _LOGGER.info("Discovery of the Plugwise network coordinator has finished")
 
-    # Load platforms to allow them to register for node events
-    await hass.config_entries.async_forward_entry_setups(
-        config_entry, PLUGWISE_USB_PLATFORMS
-    )
+        # Initiate background nodes discovery task
+        config_entry.async_create_task(
+            hass,
+            api_stick.discover_nodes(load=True),
+            "discover_nodes",
+        )
+
+        # Load platforms to allow them to register for node events
+        await hass.config_entries.async_forward_entry_setups(
+            config_entry, PLUGWISE_USB_PLATFORMS
+        )
 
     async def enable_production(call: ServiceCall) -> bool:
         """Enable production-logging for a Node."""
@@ -154,13 +162,6 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: PlugwiseUSBConfig
         SERVICE_DISABLE_PRODUCTION,
         disable_production,
         SERVICE_USB_DEVICE_SCHEMA,
-    )
-
-    # Initiate background nodes discovery task
-    config_entry.async_create_task(
-        hass,
-        api_stick.discover_nodes(load=True),
-        "discover_nodes",
     )
 
     _LOGGER.debug("INIT done.")
