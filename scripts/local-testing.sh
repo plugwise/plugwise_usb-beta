@@ -55,7 +55,7 @@ fi
 # /20250613
 
 # Install commit requirements
-uv pip install -q --upgrade prek
+uv pip install -q --upgrade --only-binary=:all: prek
 
 # Install pre-commit hook
 if [ "${SETUP_ONLY}" = false ]; then
@@ -66,7 +66,7 @@ fi
 echo -e "${CINFO}Installing pip modules (using uv)${CNORM}"
 echo ""
 echo -e "${CINFO} - HA requirements (core and test)${CNORM}"
-uv pip install -q --upgrade -r requirements_commit.txt -r requirements_test.txt
+uv pip install -q --upgrade --only-binary=:all: -r requirements_commit.txt -r requirements_test.txt
 
 # When using test.py prettier makes multi-line, so parse the manifest as JSON.
 mapfile -t modules < <(
