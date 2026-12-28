@@ -92,7 +92,7 @@ async def test_async_setup_entry_registers_stick_and_services(
     stick.hardware = "1.0"
     stick.name = "Plugwise Stick"
     stick.firmware = "2.0"
-    stick.network_discovered = False
+    stick.network_state = False
     stick.set_energy_intervals = AsyncMock(return_value=True)
 
     with (
@@ -142,7 +142,7 @@ async def test_production_service_errors(hass, mock_config_entry) -> None:
     stick.hardware = "1.0"
     stick.name = "Plugwise Stick"
     stick.firmware = "2.0"
-    stick.network_discovered = False
+    stick.network_state = False
     stick.set_energy_intervals = AsyncMock(
         side_effect=[NodeError("node failed"), StickError("stick failed")]
     )
@@ -181,7 +181,7 @@ async def test_async_setup_entry_discovers_nodes(
     stick.hardware = "1.0"
     stick.name = "Plugwise Stick"
     stick.firmware = "2.0"
-    stick.network_discovered = True
+    stick.network_state = True
     stick.nodes = {"0123456789ABCDEF": node}
     unsubscribe = MagicMock()
     stick.subscribe_to_node_events = MagicMock(return_value=unsubscribe)
@@ -237,7 +237,7 @@ async def test_async_setup_entry_discovery_failure(
     stick.hardware = "1.0"
     stick.name = "Plugwise Stick"
     stick.firmware = "2.0"
-    stick.network_discovered = True
+    stick.network_state = True
     stick.subscribe_to_node_events = MagicMock(return_value=MagicMock())
     stick.discover_coordinator = AsyncMock(side_effect=StickError("missing"))
     stick.disconnect = AsyncMock()
