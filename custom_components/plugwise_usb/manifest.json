@@ -11,5 +11,5 @@
   "issue_tracker": "https://github.com/plugwise/python-plugwise-usb/issues",
   "loggers": ["plugwise_usb"],
   "requirements": ["plugwise-usb@git+https://github.com/plugwise/python-plugwise-usb@pair-plus"],
-  "version": "0.61.0a3"
+  "version": "0.61.0a4"
 }
