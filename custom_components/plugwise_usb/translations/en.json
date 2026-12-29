@@ -203,7 +203,7 @@
                 "name": "Relay"
             },
             "relay_init": {
-                "name": "Relay startup"
+                "name": "Power up relay state"
             },
             "relay_lock": {
                 "name": "Lock relay"

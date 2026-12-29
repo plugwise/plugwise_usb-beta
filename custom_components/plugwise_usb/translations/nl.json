@@ -162,7 +162,7 @@
         "name": "Schakelaar"
       },
       "relay_init": {
-        "name": "Initialisatie schakelaar"
+        "name": "Schakelaartoestand bij inschakelen"
       },
       "relay_lock": {
         "name": "Blokkeer schakelaar"
