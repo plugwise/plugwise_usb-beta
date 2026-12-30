@@ -33,6 +33,7 @@ from .services import async_setup_services
 
 _LOGGER = logging.getLogger(__name__)
 UNSUBSCRIBE_DISCOVERY = "unsubscribe_discovery"
+PLATFORMS_LOADED = "platforms_loaded"
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
@@ -67,7 +68,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: PlugwiseUSBConfig
     api_stick.cache_folder = hass.config.path(
         STORAGE_DIR, f"plugwisecache-{config_entry.entry_id}"
     )
-    config_entry.runtime_data = {STICK: api_stick}
+    config_entry.runtime_data = {STICK: api_stick, PLATFORMS_LOADED: False}
 
     _LOGGER.info("Connect & initialize Plugwise USB-Stick...")
     try:
@@ -128,6 +129,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: PlugwiseUSBConfig
         )
 
         # Load platforms to allow them to register for node events
+        config_entry.runtime_data[PLATFORMS_LOADED] = True
         await hass.config_entries.async_forward_entry_setups(
             config_entry, PLUGWISE_USB_PLATFORMS
         )
@@ -181,9 +183,11 @@ async def async_unload_entry(
         if stick is not None:
             await stick.disconnect()
 
-    await hass.config_entries.async_unload_platforms_or_raise(
-        config_entry, PLUGWISE_USB_PLATFORMS
-    )
+    # Platforms are not set up when the network was offline at startup
+    if runtime_data.get(PLATFORMS_LOADED, True):
+        await hass.config_entries.async_unload_platforms_or_raise(
+            config_entry, PLUGWISE_USB_PLATFORMS
+        )
 
 
 async def async_remove_config_entry_device(

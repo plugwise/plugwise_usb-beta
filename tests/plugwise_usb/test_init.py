@@ -132,6 +132,41 @@ async def test_async_setup_entry_registers_stick_and_services(
     )
 
 
+async def test_unload_after_offline_setup(hass, mock_config_entry) -> None:
+    """Do not unload platforms that were never set up."""
+    mock_config_entry.add_to_hass(hass)
+    stick = MagicMock()
+    stick.connect = AsyncMock()
+    stick.initialize = AsyncMock()
+    stick.disconnect = AsyncMock()
+    stick.mac_stick = "0123456789ABCDEF"
+    stick.hardware = "1.0"
+    stick.name = "Plugwise Stick"
+    stick.firmware = "2.0"
+    stick.network_state = False
+
+    with (
+        patch(
+            "homeassistant.components.plugwise_usb.er.async_migrate_entries",
+            AsyncMock(),
+        ),
+        patch("homeassistant.components.plugwise_usb.Stick", return_value=stick),
+    ):
+        await async_setup_entry(hass, mock_config_entry)
+
+    # Pairing brings the network online before the entry is reloaded
+    stick.network_state = True
+    with patch.object(
+        hass.config_entries,
+        "async_unload_platforms_or_raise",
+        AsyncMock(),
+    ) as unload_platforms:
+        await async_unload_entry(hass, mock_config_entry)
+
+    stick.disconnect.assert_awaited_once()
+    unload_platforms.assert_not_awaited()
+
+
 async def test_production_service_errors(hass, mock_config_entry) -> None:
     """Translate node and stick production service errors."""
     mock_config_entry.add_to_hass(hass)

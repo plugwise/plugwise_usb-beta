@@ -4,6 +4,7 @@
 
 - Test new feature: pairing of Plus-device (untested!!)
 - Reload the integration after pairing a Plus-device, so that it shows up in Home Assistant
+- Fix "Ignored unload request" warnings when reloading after pairing
 
 ## v0.60.1
 
