@@ -18,6 +18,7 @@ from homeassistant.const import CONF_BASE
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr
 import probatio
 
 from .const import CONF_MANUAL_PATH, CONF_USB_PATH, DOMAIN, MANUAL_PATH, STICK
@@ -231,12 +232,18 @@ class PlugwiseUSBOptionsFlowHandler(OptionsFlow):
         """Confirm and unpair the Stick from its network."""
         errors: dict[str, str] = {}
         if user_input is not None:
+            mac_coordinator = self.api_stick.mac_coordinator
             try:
                 await self.api_stick.plus_unpair_request()
             except (NodeError, StickError):
                 _LOGGER.warning("Unpairing the Stick failed", exc_info=True)
                 errors[CONF_BASE] = "unpair_failed"
             else:
+                device_registry = dr.async_get(self.hass)
+                if device := device_registry.async_get_device_by_identifier(
+                    (DOMAIN, str(mac_coordinator)), self.config_entry.entry_id
+                ):
+                    device_registry.async_remove_device(device.id)
                 self.hass.config_entries.async_schedule_reload(
                     self.config_entry.entry_id
                 )

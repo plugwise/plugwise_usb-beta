@@ -19,6 +19,7 @@ from homeassistant.const import CONF_SOURCE
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr
 
 if find_spec("pytest_homeassistant") is None:
     from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -303,8 +304,15 @@ async def test_unpair_options(
 ) -> None:
     """Test unpairing is offered, after confirmation, when the network is online."""
     mock_usb_stick.network_state = True
+    mock_usb_stick.mac_coordinator = TEST_PLUS_MAC
     mock_usb_stick.plus_unpair_request = AsyncMock(side_effect=error)
     mock_config_entry.add_to_hass(hass)
+    device_registry = dr.async_get(hass)
+    for mac in (TEST_PLUS_MAC, "FEDCBA9876543210"):
+        device_registry.async_get_or_create(
+            config_entry_id=mock_config_entry.entry_id,
+            identifiers={(DOMAIN, mac)},
+        )
     mock_config_entry.runtime_data = {STICK: mock_usb_stick}
     mock_config_entry.mock_state(hass, ConfigEntryState.LOADED)
 
@@ -329,6 +337,14 @@ async def test_unpair_options(
         assert result["type"] is FlowResultType.FORM
         assert result["errors"] == {"base": "unpair_failed"}
         schedule_reload.assert_not_called()
+
+    plus_device = device_registry.async_get_device_by_identifier(
+        (DOMAIN, TEST_PLUS_MAC), mock_config_entry.entry_id
+    )
+    assert (plus_device is None) == (error is None)
+    assert device_registry.async_get_device_by_identifier(
+        (DOMAIN, "FEDCBA9876543210"), mock_config_entry.entry_id
+    )
 
 
 async def test_plus_pair_options_success(

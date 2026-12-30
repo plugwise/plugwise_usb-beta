@@ -5,6 +5,7 @@
 - Test new feature: pairing of Plus-device (untested!!)
 - Reload the integration after pairing a Plus-device, so that it shows up in Home Assistant
 - Add unpairing of the Stick: the pairing option now asks to unpair when the Stick is paired
+- Remove the Plus-device from Home Assistant after unpairing
 - Fix "Ignored unload request" warnings when reloading after pairing
 
 ## v0.60.1
