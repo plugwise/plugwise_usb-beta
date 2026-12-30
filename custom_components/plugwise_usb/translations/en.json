@@ -234,8 +234,12 @@
         }
     },
     "options": {
+        "abort": {
+            "unpaired": "The Stick is unpaired. Reset the Plus-device (3-3-3-3-3-8-3) before pairing it again."
+        },
         "error": {
-            "invalid_mac": "MAC is invalid, please retry"
+            "invalid_mac": "MAC is invalid, please retry",
+            "unpair_failed": "Unpairing failed, please retry"
         },
         "step": {
             "init": {
@@ -244,6 +248,10 @@
                 },
                 "description": "Please enter the ZigBee MAC address:",
                 "title": "Pair Plus-device"
+            },
+            "unpair": {
+                "description": "The Stick is paired with a network. Submit to unpair it.",
+                "title": "Unpair Stick"
             }
         }
     },

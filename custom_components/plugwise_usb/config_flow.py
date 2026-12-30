@@ -1,5 +1,6 @@
 """Config flow for Plugwise USB integration."""
 
+import logging
 from typing import Any, Final, override
 
 from plugwise_usb import Stick
@@ -22,6 +23,8 @@ import probatio
 from .const import CONF_MANUAL_PATH, CONF_USB_PATH, DOMAIN, MANUAL_PATH, STICK
 from .coordinator import PlugwiseUSBDataUpdateCoordinator
 from .util import validate_mac
+
+_LOGGER = logging.getLogger(__name__)
 
 type PlugwiseUSBConfigEntry = ConfigEntry[PlugwiseUSBDataUpdateCoordinator]
 
@@ -200,6 +203,8 @@ class PlugwiseUSBOptionsFlowHandler(OptionsFlow):
     ) -> ConfigFlowResult | None:
         """Handle the input of the plus-device MAC address."""
         errors: dict[str, str] = {}
+        if user_input is None and self.api_stick.network_state:
+            return await self.async_step_unpair()
         if user_input is not None:
             mac = user_input["zigbee_mac"]
             if validate_mac(mac):
@@ -217,9 +222,29 @@ class PlugwiseUSBOptionsFlowHandler(OptionsFlow):
 
         return self.async_show_form(
             step_id="init",
-            data_schema=probatio.Schema(
-                {probatio.Required(CONF_ZIGBEE_MAC): str}
-            ),
+            errors=errors,
+        )
+
+    async def async_step_unpair(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Confirm and unpair the Stick from its network."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            try:
+                await self.api_stick.plus_unpair_request()
+            except (NodeError, StickError):
+                _LOGGER.warning("Unpairing the Stick failed", exc_info=True)
+                errors[CONF_BASE] = "unpair_failed"
+            else:
+                self.hass.config_entries.async_schedule_reload(
+                    self.config_entry.entry_id
+                )
+                return self.async_abort(reason="unpaired")
+
+        return self.async_show_form(
+            step_id="unpair",
+            data_schema=probatio.Schema({}),
             errors=errors,
         )
 

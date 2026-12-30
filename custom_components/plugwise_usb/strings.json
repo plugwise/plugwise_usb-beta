@@ -40,10 +40,18 @@
         "data": {
           "zigbee_mac": "16-bit MAC"
         }
+      },
+      "unpair": {
+        "title": "Unpair Stick",
+        "description": "The Stick is paired with a network. Submit to unpair it."
       }
     },
     "error": {
-      "invalid_mac": "MAC is invalid, please retry"
+      "invalid_mac": "MAC is invalid, please retry",
+      "unpair_failed": "Unpairing failed, please retry"
+    },
+    "abort": {
+      "unpaired": "The Stick is unpaired. Reset the Plus-device (3-3-3-3-3-8-3) before pairing it again."
     }
   },
   "services": {

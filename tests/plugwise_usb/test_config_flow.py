@@ -294,12 +294,50 @@ async def test_reconfigure_flow_errors(
     assert result.get("step_id") == "reconfigure"
 
 
+@pytest.mark.parametrize("error", [None, NodeError("failed"), StickError("failed")])
+async def test_unpair_options(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_usb_stick: MagicMock,
+    error: Exception | None,
+) -> None:
+    """Test unpairing is offered, after confirmation, when the network is online."""
+    mock_usb_stick.network_state = True
+    mock_usb_stick.plus_unpair_request = AsyncMock(side_effect=error)
+    mock_config_entry.add_to_hass(hass)
+    mock_config_entry.runtime_data = {STICK: mock_usb_stick}
+    mock_config_entry.mock_state(hass, ConfigEntryState.LOADED)
+
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "unpair"
+    mock_usb_stick.plus_unpair_request.assert_not_called()
+
+    with patch.object(hass.config_entries, "async_schedule_reload") as schedule_reload:
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"], user_input={}
+        )
+
+    mock_usb_stick.plus_unpair_request.assert_awaited_once_with()
+    mock_usb_stick.plus_pair_request.assert_not_called()
+    if error is None:
+        assert result["type"] is FlowResultType.ABORT
+        assert result["reason"] == "unpaired"
+        schedule_reload.assert_called_once_with(mock_config_entry.entry_id)
+    else:
+        assert result["type"] is FlowResultType.FORM
+        assert result["errors"] == {"base": "unpair_failed"}
+        schedule_reload.assert_not_called()
+
+
 async def test_plus_pair_options_success(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     mock_usb_stick: MagicMock,
 ) -> None:
     """Test pairing a Plus-device through the options flow."""
+    mock_usb_stick.network_state = False
     mock_config_entry.add_to_hass(hass)
     mock_config_entry.runtime_data = {STICK: mock_usb_stick}
     mock_config_entry.mock_state(hass, ConfigEntryState.LOADED)
@@ -327,6 +365,7 @@ async def test_plus_pair_options_invalid_mac(
     mock_usb_stick: MagicMock,
 ) -> None:
     """Test pairing rejects an invalid Plus-device MAC address."""
+    mock_usb_stick.network_state = False
     mock_config_entry.add_to_hass(hass)
     mock_config_entry.runtime_data = {STICK: mock_usb_stick}
     mock_config_entry.mock_state(hass, ConfigEntryState.LOADED)
@@ -349,6 +388,7 @@ async def test_plus_pair_options_node_error(
     mock_usb_stick: MagicMock,
 ) -> None:
     """Test pairing translates NodeError to a Home Assistant error."""
+    mock_usb_stick.network_state = False
     mock_config_entry.add_to_hass(hass)
     mock_config_entry.runtime_data = {STICK: mock_usb_stick}
     mock_config_entry.mock_state(hass, ConfigEntryState.LOADED)

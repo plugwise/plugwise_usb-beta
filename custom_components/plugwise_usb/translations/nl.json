@@ -40,10 +40,18 @@
         "data": {
           "zigbee_mac": "16-bit MAC"
         }
+      },
+      "unpair": {
+        "title": "Stick ontkoppelen",
+        "description": "De Stick is gekoppeld aan een netwerk. Bevestig om te ontkoppelen."
       }
     },
     "error": {
-      "invalid_mac": "Ongeldig MAC adres, voer een geldig adres in"
+      "invalid_mac": "Ongeldig MAC adres, voer een geldig adres in",
+      "unpair_failed": "Ontkoppelen is mislukt, probeer het opnieuw"
+    },
+    "abort": {
+      "unpaired": "De Stick is ontkoppeld. Reset het Plus-apparaat (3-3-3-3-3-8-3) voordat u het opnieuw koppelt."
     }
   },
   "services": {
