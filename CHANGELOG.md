@@ -3,6 +3,7 @@
 ## Ongoing
 
 - Test new feature: pairing of Plus-device (untested!!)
+- Reload the integration after pairing a Plus-device, so that it shows up in Home Assistant
 
 ## v0.60.1
 

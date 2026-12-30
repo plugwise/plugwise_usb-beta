@@ -207,6 +207,10 @@ class PlugwiseUSBOptionsFlowHandler(OptionsFlow):
                     await self.api_stick.plus_pair_request(mac)
                 except NodeError as exc:
                     raise HomeAssistantError(f"Pairing of Plus-device {mac} failed") from exc
+                # Platforms are only set up when the network is online at startup
+                self.hass.config_entries.async_schedule_reload(
+                    self.config_entry.entry_id
+                )
                 return self.async_create_entry(title="", data=user_input)
 
             errors[CONF_BASE] = "invalid_mac"
