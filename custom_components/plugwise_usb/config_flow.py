@@ -223,6 +223,9 @@ class PlugwiseUSBOptionsFlowHandler(OptionsFlow):
 
         return self.async_show_form(
             step_id="init",
+            data_schema=probatio.Schema(
+                {probatio.Required(CONF_ZIGBEE_MAC): str}
+            ),
             errors=errors,
         )
 

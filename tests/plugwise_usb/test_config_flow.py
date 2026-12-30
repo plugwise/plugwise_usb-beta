@@ -362,6 +362,7 @@ async def test_plus_pair_options_success(
 
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "init"
+    assert CONF_ZIGBEE_MAC in result["data_schema"].schema
 
     with patch.object(hass.config_entries, "async_schedule_reload") as schedule_reload:
         result = await hass.config_entries.options.async_configure(
