@@ -121,17 +121,17 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: PlugwiseUSBConfig
 
         _LOGGER.info("Discovery of the Plugwise network coordinator has finished")
 
+        # Load platforms to allow them to register for node events
+        config_entry.runtime_data[PLATFORMS_LOADED] = True
+        await hass.config_entries.async_forward_entry_setups(
+            config_entry, PLUGWISE_USB_PLATFORMS
+        )
+
         # Initiate background nodes discovery task
         config_entry.async_create_task(
             hass,
             api_stick.discover_nodes(load=True),
             "discover_nodes",
-        )
-
-        # Load platforms to allow them to register for node events
-        config_entry.runtime_data[PLATFORMS_LOADED] = True
-        await hass.config_entries.async_forward_entry_setups(
-            config_entry, PLUGWISE_USB_PLATFORMS
         )
 
     async def enable_production(call: ServiceCall) -> bool:

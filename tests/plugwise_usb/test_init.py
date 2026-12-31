@@ -224,6 +224,10 @@ async def test_async_setup_entry_discovers_nodes(
     stick.discover_nodes = AsyncMock()
     coordinator = MagicMock()
 
+    async def forward_platforms(_config_entry, _platforms) -> None:
+        """Verify node discovery has not started yet."""
+        stick.discover_nodes.assert_not_called()
+
     with (
         patch(
             "homeassistant.components.plugwise_usb.er.async_migrate_entries",
@@ -237,7 +241,7 @@ async def test_async_setup_entry_discovers_nodes(
         patch.object(
             hass.config_entries,
             "async_forward_entry_setups",
-            AsyncMock(),
+            AsyncMock(side_effect=forward_platforms),
         ) as forward,
     ):
         await async_setup_entry(hass, mock_config_entry)
@@ -258,6 +262,7 @@ async def test_async_setup_entry_discovers_nodes(
     forward.assert_awaited_once_with(
         mock_config_entry, PLUGWISE_USB_PLATFORMS
     )
+    stick.discover_nodes.assert_called_once_with(load=True)
 
 
 async def test_async_setup_entry_discovery_failure(
