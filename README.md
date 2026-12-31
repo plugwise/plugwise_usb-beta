@@ -90,6 +90,8 @@ If you are using the USB stick:
 
 The config flow will then continue to ask you if you want to put your Smile and detected other devices in area's and presto, things should be available to configure in lovelace.
 
+--> 2026-12-31: Pairing of a Plus-device is now supported. See [README](https://github.com/plugwise/python-plugwise-usb/blob/main/README.md) for more info.
+
 ## Frequently Asked Questions (FAQ)
 
 ### I don't like the name of the sensor or the icon
