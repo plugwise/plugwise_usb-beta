@@ -231,10 +231,12 @@ class PlugwiseUSBOptionsFlowHandler(OptionsFlow):
                         )
                 except (NodeError, StickError) as exc:
                     raise HomeAssistantError(f"Pairing of Plus-device {mac} failed") from exc
-                # Platforms are only set up when the network is online at startup
-                self.hass.config_entries.async_schedule_reload(
-                    self.config_entry.entry_id
-                )
+                finally:
+                    # Initial discovery can fail after successful pairing.
+                    if self.api_stick.network_state:
+                        self.hass.config_entries.async_schedule_reload(
+                            self.config_entry.entry_id
+                        )
                 return self.async_create_entry(title="", data=user_input)
 
             errors[CONF_BASE] = "invalid_mac"
