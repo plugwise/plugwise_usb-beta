@@ -38,7 +38,7 @@
         "title": "Pair Plus-apparaat",
         "description": "Voer het ZigBee MAC adres in:",
         "data": {
-          "zigbee_mac": "16-bit MAC"
+          "zigbee_mac": "MAC-adres van 16 tekens"
         }
       },
       "unpair": {

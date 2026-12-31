@@ -38,7 +38,7 @@
         "title": "Pair Plus-device",
         "description": "Please enter the ZigBee MAC address:",
         "data": {
-          "zigbee_mac": "16-bit MAC"
+          "zigbee_mac": "16-character MAC address"
         }
       },
       "unpair": {

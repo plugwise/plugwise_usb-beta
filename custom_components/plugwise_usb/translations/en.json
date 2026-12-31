@@ -244,7 +244,7 @@
         "step": {
             "init": {
                 "data": {
-                    "zigbee_mac": "16-bit MAC"
+                    "zigbee_mac": "16-character MAC address"
                 },
                 "description": "Please enter the ZigBee MAC address:",
                 "title": "Pair Plus-device"
