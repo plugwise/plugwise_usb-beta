@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.61.0
+
+- Link to plugwise_usb [v0.49.0](https://github.com/plugwise/python-plugwise-usb/releases/tag/v0.49.0)
+- New Feature: pairing of a Plus-device
+- Reload the integration after pairing a Plus-device, so that it shows up in Home Assistant
+- Add unpairing of the Plus-device: the pairing option now asks to unpair when the Stick is paired
+- Remove the Plus-device from Home Assistant after unpairing
+- Fix "Ignored unload request" warnings when reloading after pairing
+
 ## v0.60.1
 
 - Shorten integration startup-time via PR [485](https://github.com/plugwise/plugwise_usb-beta/pull/485)

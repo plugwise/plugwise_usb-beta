@@ -1,18 +1,36 @@
 """Config flow for Plugwise USB integration."""
 
-from typing import Any, override
+import logging
+from typing import Any, Final, override
 
 from plugwise_usb import Stick
-from plugwise_usb.exceptions import StickError
+from plugwise_usb.exceptions import NodeError, StickError
 
 from homeassistant.components import usb
-from homeassistant.config_entries import SOURCE_USER, ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    SOURCE_USER,
+    ConfigEntry,
+    ConfigEntryState,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
 from homeassistant.const import CONF_BASE
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr
 import probatio
 
-from .const import CONF_MANUAL_PATH, CONF_USB_PATH, DOMAIN, MANUAL_PATH
+from .const import CONF_MANUAL_PATH, CONF_USB_PATH, DOMAIN, MANUAL_PATH, STICK
+from .coordinator import PlugwiseUSBDataUpdateCoordinator
+from .util import validate_mac
+
+_LOGGER = logging.getLogger(__name__)
+
+type PlugwiseUSBConfigEntry = ConfigEntry[PlugwiseUSBDataUpdateCoordinator]
+
+CONF_ZIGBEE_MAC: Final[str] = "zigbee_mac"
 
 STICK_RECONF_SCHEMA = probatio.Schema(
     {
@@ -165,3 +183,96 @@ class PlugwiseUSBConfigFlow(ConfigFlow, domain=DOMAIN):
             description_placeholders={"title": reconfigure_entry.title},
             errors=errors,
         )
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(
+        config_entry: PlugwiseUSBConfigEntry
+    ) -> PlugwiseUSBOptionsFlowHandler:
+        """Get the options flow for this handler."""
+        return PlugwiseUSBOptionsFlowHandler(config_entry)
+
+
+class PlugwiseUSBOptionsFlowHandler(OptionsFlow):
+    """Plugwise USB options flow."""
+
+    api_stick: Stick
+
+    def __init__(self, config_entry: ConfigEntry) -> None:
+        """Initialize options flow."""
+        self._config_entry = config_entry
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult | None:
+        """Handle the input of the plus-device MAC address."""
+        if self._config_entry.state is not ConfigEntryState.LOADED:
+            return self.async_abort(reason="stick_unavailable")
+
+        runtime_data = getattr(self._config_entry, "runtime_data", None)
+        if (
+            runtime_data is None
+            or (api_stick := runtime_data.get(STICK)) is None
+            or not api_stick.is_connected
+        ):
+            return self.async_abort(reason="stick_unavailable")
+        self.api_stick = api_stick
+
+        errors: dict[str, str] = {}
+        if user_input is None and self.api_stick.network_state:
+            return await self.async_step_unpair()
+        if user_input is not None:
+            mac = user_input[CONF_ZIGBEE_MAC].upper()
+            if validate_mac(mac):
+                try:
+                    if not await self.api_stick.plus_pair_request(mac):
+                        raise HomeAssistantError(
+                            f"Pairing of Plus-device {mac} failed"
+                        )
+                except (NodeError, StickError) as exc:
+                    raise HomeAssistantError(f"Pairing of Plus-device {mac} failed") from exc
+                # Platforms are only set up when the network is online at startup
+                self.hass.config_entries.async_schedule_reload(
+                    self.config_entry.entry_id
+                )
+                return self.async_create_entry(title="", data=user_input)
+
+            errors[CONF_BASE] = "invalid_mac"
+
+        return self.async_show_form(
+            step_id="init",
+            data_schema=probatio.Schema(
+                {probatio.Required(CONF_ZIGBEE_MAC): str}
+            ),
+            errors=errors,
+        )
+
+    async def async_step_unpair(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Confirm and unpair the Stick from its network."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            mac_coordinator = self.api_stick.mac_coordinator
+            try:
+                await self.api_stick.plus_unpair_request()
+            except (NodeError, StickError):
+                _LOGGER.warning("Unpairing the Stick failed", exc_info=True)
+                errors[CONF_BASE] = "unpair_failed"
+            else:
+                device_registry = dr.async_get(self.hass)
+                if device := device_registry.async_get_device_by_identifier(
+                    (DOMAIN, str(mac_coordinator)), self.config_entry.entry_id
+                ):
+                    device_registry.async_remove_device(device.id)
+                self.hass.config_entries.async_schedule_reload(
+                    self.config_entry.entry_id
+                )
+                return self.async_abort(reason="unpaired")
+
+        return self.async_show_form(
+            step_id="unpair",
+            data_schema=probatio.Schema({}),
+            errors=errors,
+        )
+

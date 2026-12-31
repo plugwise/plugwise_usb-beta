@@ -5,7 +5,7 @@ from datetime import timedelta
 import logging
 from typing import override
 
-from plugwise_usb.api import NodeEvent, NodeFeature
+from plugwise_usb.api import NodeEvent, NodeFeature, RelayInitState
 
 from homeassistant.components.switch import (
     SwitchDeviceClass,
@@ -187,10 +187,10 @@ class PlugwiseUSBSwitchEntity(PlugwiseUSBEntity, SwitchEntity):
                 "No %s switch data for %s", feature, self._node_info.mac)
             return
 
-        self._attr_is_on = getattr(
-            data,
-            self.entity_description.api_attribute,
-        )
+        value = getattr(data, self.entity_description.api_attribute)
+        if self.entity_description.key == "relay_init":
+            value = value == RelayInitState.ON
+        self._attr_is_on = value
         self.async_write_ha_state()
 
     @override

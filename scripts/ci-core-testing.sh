@@ -76,7 +76,7 @@ venv_and_uv() {
 	if ! [ -x "$(command -v pytest)" ]; then
 	  uv pip install --only-binary :all: pytest
 	fi
-	uv pip install --no-deps -e "${coredir}/packages/pytest-homeassistant"
+	uv pip install -e "${coredir}/packages/pytest-homeassistant"
 }
 
 # Ensure environment is set-up
@@ -85,10 +85,12 @@ venv_and_uv() {
 set -e
 
 if [ -z "$VIRTUAL_ENV" ]; then
-  if [ -x "$(command -v uv)" ]; then
-    uv venv --seed venv
-  else
-    python3 -m venv venv
+  if [ ! -d "venv" ]; then
+    if [ -x "$(command -v uv)" ]; then
+      uv venv --seed venv
+    else
+      python3 -m venv venv
+    fi
   fi
   # shellcheck disable=SC1091 # ingesting virtualenv
   source venv/bin/activate
@@ -188,9 +190,9 @@ if [ -z "${GITHUB_ACTIONS}" ] || [ "$1" == "core_prep" ] ; then
           uv venv --seed venv
         fi
         echo -e "${CINFO}(Re)setup HA-core ${CWARN}"
+		# shellcheck disable=SC1091
+		source venv/bin/activate
 		script/setup
-        # shellcheck disable=SC1091
-        source venv/bin/activate
 
 	echo ""
 	echo -e "${CINFO}Cleaning existing ${REPO_NAME} from HA core${CNORM}"
@@ -249,9 +251,15 @@ if [ -z "${GITHUB_ACTIONS}" ] || [ "$1" == "quality" ] ; then
 	echo ""
 	set +e
 	echo -e "${CINFO}... ruff-ing component...${CNORM}"
-	ruff check --fix homeassistant/components/${REPO_NAME}/*py || echo -e "${CWARN}Ruff applied autofixes${CNORM}"
+	if ! ruff check --fix homeassistant/components/${REPO_NAME}/*py; then
+		echo -e "${CFAIL}Ruff found component issues that could not be fixed${CNORM}"
+		exit 1
+	fi
 	echo -e "${CINFO}... ruff-ing tests...${CNORM}"
-	ruff check --fix tests/components/${REPO_NAME}/*py || echo -e "${CWARN}Ruff applied autofixes${CNORM}"
+	if ! ruff check --fix tests/components/${REPO_NAME}/*py; then
+		echo -e "${CFAIL}Ruff found test issues that could not be fixed${CNORM}"
+		exit 1
+	fi
 	set -e
 	echo -e "${CFAIL}... SKIPPING pylint-ing component...${CNORM}"
 	#echo -e "${CINFO}... pylint-ing component...${CNORM}"

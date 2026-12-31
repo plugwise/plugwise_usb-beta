@@ -33,6 +33,7 @@ from .services import async_setup_services
 
 _LOGGER = logging.getLogger(__name__)
 UNSUBSCRIBE_DISCOVERY = "unsubscribe_discovery"
+PLATFORMS_LOADED = "platforms_loaded"
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
@@ -67,7 +68,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: PlugwiseUSBConfig
     api_stick.cache_folder = hass.config.path(
         STORAGE_DIR, f"plugwisecache-{config_entry.entry_id}"
     )
-    config_entry.runtime_data = {STICK: api_stick}
+    config_entry.runtime_data = {STICK: api_stick, PLATFORMS_LOADED: False}
 
     _LOGGER.info("Connect & initialize Plugwise USB-Stick...")
     try:
@@ -103,24 +104,35 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: PlugwiseUSBConfig
         config_entry.runtime_data[NODES][mac] = coordinator
         await node.load()
 
-    config_entry.runtime_data[UNSUBSCRIBE_DISCOVERY] = (
-        api_stick.subscribe_to_node_events(
-            async_node_discovered,
-            (NodeEvent.DISCOVERED,),
+    if api_stick.network_state:
+        config_entry.runtime_data[UNSUBSCRIBE_DISCOVERY] = (
+            api_stick.subscribe_to_node_events(
+                async_node_discovered,
+                (NodeEvent.DISCOVERED,),
+            )
         )
-    )
 
-    _LOGGER.info("Start to discover the Plugwise network coordinator (Circle+)")
-    try:
-        await api_stick.discover_coordinator(load=False)
-    except StickError as exc:
-        await api_stick.disconnect()
-        raise ConfigEntryNotReady("No connected Plus-device found, pair with one first e.g. via Source") from exc
+        _LOGGER.info("Start to discover the Plugwise network coordinator (Circle+)")
+        try:
+            await api_stick.discover_coordinator(load=False)
+        except StickError as exc:
+            await api_stick.disconnect()
+            raise ConfigEntryNotReady("No connected Plus-device found, pair with one first!") from exc
 
-    # Load platforms to allow them to register for node events
-    await hass.config_entries.async_forward_entry_setups(
-        config_entry, PLUGWISE_USB_PLATFORMS
-    )
+        _LOGGER.info("Discovery of the Plugwise network coordinator has finished")
+
+        # Load platforms to allow them to register for node events
+        config_entry.runtime_data[PLATFORMS_LOADED] = True
+        await hass.config_entries.async_forward_entry_setups(
+            config_entry, PLUGWISE_USB_PLATFORMS
+        )
+
+        # Initiate background nodes discovery task
+        config_entry.async_create_task(
+            hass,
+            api_stick.discover_nodes(load=True),
+            "discover_nodes",
+        )
 
     async def enable_production(call: ServiceCall) -> bool:
         """Enable production-logging for a Node."""
@@ -154,12 +166,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: PlugwiseUSBConfig
         SERVICE_USB_DEVICE_SCHEMA,
     )
 
-    # Initiate background nodes discovery task
-    config_entry.async_create_task(
-        hass,
-        api_stick.discover_nodes(load=True),
-        "discover_nodes",
-    )
+    _LOGGER.debug("INIT done.")
 
 async def async_unload_entry(
     hass: HomeAssistant, config_entry: PlugwiseUSBConfigEntry
@@ -176,9 +183,11 @@ async def async_unload_entry(
         if stick is not None:
             await stick.disconnect()
 
-    await hass.config_entries.async_unload_platforms_or_raise(
-        config_entry, PLUGWISE_USB_PLATFORMS
-    )
+    # Platforms are not set up when the network was offline at startup
+    if runtime_data.get(PLATFORMS_LOADED, True):
+        await hass.config_entries.async_unload_platforms_or_raise(
+            config_entry, PLUGWISE_USB_PLATFORMS
+        )
 
 
 async def async_remove_config_entry_device(
