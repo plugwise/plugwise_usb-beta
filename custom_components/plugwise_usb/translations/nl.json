@@ -51,6 +51,7 @@
       "unpair_failed": "Ontkoppelen is mislukt, probeer het opnieuw"
     },
     "abort": {
+      "stick_unavailable": "De Plugwise Stick is niet geladen of verbonden. Controleer de USB-verbinding, herlaad de integratie en probeer het opnieuw.",
       "unpaired": "De Stick is ontkoppeld. Reset het Plus-apparaat (3-3-3-3-3-8-3) voordat u het opnieuw koppelt."
     }
   },

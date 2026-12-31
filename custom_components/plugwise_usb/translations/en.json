@@ -235,6 +235,7 @@
     },
     "options": {
         "abort": {
+            "stick_unavailable": "The Plugwise Stick is not loaded or connected. Check the USB connection, reload the integration, and try again.",
             "unpaired": "The Stick is unpaired. Reset the Plus-device (3-3-3-3-3-8-3) before pairing it again."
         },
         "error": {

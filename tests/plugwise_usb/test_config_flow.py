@@ -376,6 +376,36 @@ async def test_plus_pair_options_success(
     schedule_reload.assert_called_once_with(mock_config_entry.entry_id)
 
 
+async def test_options_flow_aborts_when_entry_is_not_loaded(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Abort options flow if the entry has no runtime data."""
+    mock_config_entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "stick_unavailable"
+
+
+async def test_options_flow_aborts_when_stick_is_disconnected(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_usb_stick: MagicMock,
+) -> None:
+    """Abort options flow if the Stick is disconnected."""
+    mock_usb_stick.is_connected = False
+    mock_config_entry.add_to_hass(hass)
+    mock_config_entry.runtime_data = {STICK: mock_usb_stick}
+    mock_config_entry.mock_state(hass, ConfigEntryState.LOADED)
+
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "stick_unavailable"
+
+
 async def test_plus_pair_options_invalid_mac(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,

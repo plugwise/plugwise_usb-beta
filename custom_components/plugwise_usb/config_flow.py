@@ -10,6 +10,7 @@ from homeassistant.components import usb
 from homeassistant.config_entries import (
     SOURCE_USER,
     ConfigEntry,
+    ConfigEntryState,
     ConfigFlow,
     ConfigFlowResult,
     OptionsFlow,
@@ -195,14 +196,28 @@ class PlugwiseUSBConfigFlow(ConfigFlow, domain=DOMAIN):
 class PlugwiseUSBOptionsFlowHandler(OptionsFlow):
     """Plugwise USB options flow."""
 
+    api_stick: Stick
+
     def __init__(self, config_entry: ConfigEntry) -> None:
         """Initialize options flow."""
-        self.api_stick = config_entry.runtime_data[STICK]
+        self._config_entry = config_entry
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult | None:
         """Handle the input of the plus-device MAC address."""
+        if self._config_entry.state is not ConfigEntryState.LOADED:
+            return self.async_abort(reason="stick_unavailable")
+
+        runtime_data = getattr(self._config_entry, "runtime_data", None)
+        if (
+            runtime_data is None
+            or (api_stick := runtime_data.get(STICK)) is None
+            or not api_stick.is_connected
+        ):
+            return self.async_abort(reason="stick_unavailable")
+        self.api_stick = api_stick
+
         errors: dict[str, str] = {}
         if user_input is None and self.api_stick.network_state:
             return await self.async_step_unpair()
