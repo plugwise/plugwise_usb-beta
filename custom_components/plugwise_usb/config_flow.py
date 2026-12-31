@@ -210,8 +210,11 @@ class PlugwiseUSBOptionsFlowHandler(OptionsFlow):
             mac = user_input["zigbee_mac"]
             if validate_mac(mac):
                 try:
-                    await self.api_stick.plus_pair_request(mac)
-                except NodeError as exc:
+                    if not await self.api_stick.plus_pair_request(mac):
+                        raise HomeAssistantError(
+                            f"Pairing of Plus-device {mac} failed"
+                        )
+                except (NodeError, StickError) as exc:
                     raise HomeAssistantError(f"Pairing of Plus-device {mac} failed") from exc
                 # Platforms are only set up when the network is online at startup
                 self.hass.config_entries.async_schedule_reload(
