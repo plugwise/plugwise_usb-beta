@@ -207,7 +207,7 @@ class PlugwiseUSBOptionsFlowHandler(OptionsFlow):
         if user_input is None and self.api_stick.network_state:
             return await self.async_step_unpair()
         if user_input is not None:
-            mac = user_input["zigbee_mac"]
+            mac = user_input[CONF_ZIGBEE_MAC].upper()
             if validate_mac(mac):
                 try:
                     if not await self.api_stick.plus_pair_request(mac):

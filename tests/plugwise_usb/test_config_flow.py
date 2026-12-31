@@ -367,11 +367,11 @@ async def test_plus_pair_options_success(
     with patch.object(hass.config_entries, "async_schedule_reload") as schedule_reload:
         result = await hass.config_entries.options.async_configure(
             result["flow_id"],
-            user_input={CONF_ZIGBEE_MAC: TEST_PLUS_MAC},
+            user_input={CONF_ZIGBEE_MAC: TEST_PLUS_MAC.lower()},
         )
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["data"] == {CONF_ZIGBEE_MAC: TEST_PLUS_MAC}
+    assert result["data"] == {CONF_ZIGBEE_MAC: TEST_PLUS_MAC.lower()}
     mock_usb_stick.plus_pair_request.assert_called_once_with(TEST_PLUS_MAC)
     schedule_reload.assert_called_once_with(mock_config_entry.entry_id)
 
