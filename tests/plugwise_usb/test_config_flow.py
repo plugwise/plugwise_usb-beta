@@ -354,6 +354,13 @@ async def test_plus_pair_options_success(
 ) -> None:
     """Test pairing a Plus-device through the options flow."""
     mock_usb_stick.network_state = False
+
+    async def successful_pair(_mac: str) -> bool:
+        """Simulate successful pairing bringing the network online."""
+        mock_usb_stick.network_state = True
+        return True
+
+    mock_usb_stick.plus_pair_request.side_effect = successful_pair
     mock_config_entry.add_to_hass(hass)
     mock_config_entry.runtime_data = {STICK: mock_usb_stick}
     mock_config_entry.mock_state(hass, ConfigEntryState.LOADED)
